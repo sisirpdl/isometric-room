@@ -1,6 +1,8 @@
 <script lang="ts">
-	import { T, useTask } from '@threlte/core';
-	import { useGltf, useGltfAnimations, interactivity, useDraco } from '@threlte/extras';
+	import { T, useLoader, useTask } from '@threlte/core';
+	import { useGltfAnimations, interactivity, useDraco } from '@threlte/extras';
+	import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+	import { finishSceneLoading, updateSceneProgress } from '$lib/stores/loading';
 	import { createEventDispatcher } from 'svelte';
 	import {
 		Vector3,
@@ -49,9 +51,35 @@
 	// Setup Draco loader for compressed models
 	const dracoLoader = useDraco('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
 
+	function buildSceneGraph(scene: Object3D) {
+		const nodes: Record<string, Object3D> = {};
+		const materials: Record<string, MeshStandardMaterial> = {};
+
+		scene.traverse((object) => {
+			if (object.name) nodes[object.name] = object;
+
+			if ((object as Mesh).isMesh) {
+				const meshMaterial = (object as Mesh).material;
+				const meshMaterials = Array.isArray(meshMaterial) ? meshMaterial : [meshMaterial];
+
+				meshMaterials.forEach((material) => {
+					if (material.name) materials[material.name] = material as MeshStandardMaterial;
+				});
+			}
+		});
+
+		return { nodes, materials };
+	}
+
 	// Load 3D model
-	const gltf = useGltf('/models/isometric_room_002.glb', {
-		dracoLoader
+	const gltfLoader = useLoader(GLTFLoader, {
+		extend(loader) {
+			loader.setDRACOLoader(dracoLoader);
+		}
+	});
+	const gltf = gltfLoader.load('/models/isometric_room_002.glb', {
+		onProgress: (event) => updateSceneProgress(event.loaded, event.total),
+		transform: (result) => ({ ...result, ...buildSceneGraph(result.scene) })
 	});
 	const { actions } = useGltfAnimations(gltf);
 
@@ -161,6 +189,7 @@
 
 	// Reactive: Tag interactive objects when model loads
 	$: if ($gltf) {
+		finishSceneLoading();
 		// Helper to find object with loose matching
 		const findObject = (name: string) => {
 			// 1. Try exact match
@@ -253,18 +282,6 @@
 			}
 		});
 
-		// Debug: Log all object names to help troubleshooting
-		if ($gltf.nodes) {
-			const allKeys = Object.keys($gltf.nodes);
-			console.log('Scene loaded. Total objects:', allKeys.length);
-			console.log(
-				'Objects containing "print", "001", "cube":',
-				allKeys.filter((k) => {
-					const lower = k.toLowerCase();
-					return lower.includes('print') || lower.includes('001') || lower.includes('cube');
-				})
-			);
-		}
 	} else {
 		// Clear interactive meshes if model unloads/reloads
 		interactiveMeshes = [];

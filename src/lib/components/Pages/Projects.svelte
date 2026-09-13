@@ -1,33 +1,33 @@
 <script>
 	const projects = [
 		{
+			title: 'BitLazarus',
+			bullets: [
+				'Developed a decentralized bounty marketplace to incentivize peer-to-peer seeding for dead torrents under a 36-hour constraint',
+				'Built backend escrow in Node.js/Express using Lightning Network hold invoices (HTLCs) and collateral bonds, releasing funds only upon cryptographic proof of file delivery',
+				'Implemented passwordless authentication with BIP-322 wallet signatures and Nostr, integrated with a React and Three.js frontend for browsing and funding bounties'
+			],
+			link: 'https://github.com/CroxxN/bit-lazarus',
+			tags: ['Node.js', 'React', 'LND', 'Three.js', 'Lightning Network']
+		},
+		{
+			title: 'AgentPay (SURGE × OpenClaw)',
+			bullets: [
+				'Built a payment platform enabling autonomous transactions between AI agents and humans on Base',
+				'Developed smart contracts for programmatic wallet provisioning and granular spending controls to support agent-initiated microtransactions'
+			],
+			link: 'https://github.com/sisirpdl/agentpay',
+			tags: ['Node.js', 'OpenClaw', 'Base', 'Solidity']
+		},
+		{
 			title: 'Enterprise Kanban Board',
 			bullets: [
-				'Created a real-time Kanban board application using .NET 8 and Clean Architecture principles, achieving 100% business logic isolation to facilitate comprehensive unit and integration testing',
-				'Enabled real-time synchronization using SignalR to resolve race conditions during concurrent drag-and-drop updates, maintaining sub-42 ms latency for 300 simulated users',
-				'Implemented the Request-Endpoint-Response (REPR) pattern to structure modular API workflows, delivering a functional Trello-style UI with instant activity logging'
+				'Architected a real-time Kanban application as .NET 8 microservices using Clean Architecture, with isolated business logic for unit and integration testing',
+				'Enabled real-time synchronization with SignalR to resolve concurrent drag-and-drop race conditions, maintaining sub-42 ms latency for 300 simulated users',
+				'Decoupled services through RabbitMQ async messaging and deployed Dockerized services to Azure App Service with CI/CD'
 			],
-			link: 'https://github.com/sisirpdl',
-			tags: ['.NET 8', 'SignalR', 'C#', 'Clean Architecture']
-		},
-		{
-			title: 'Literacy Assessment Platform for Elementary Teachers',
-			bullets: [
-				'Led a 6-person Agile team to deploy a web app that automates scoring for literacy assessments, replacing static spreadsheets with a system that tracks historical progress and groups students for immediate academic support',
-				'Structured a data model using Django ORM to track student history, automatically grouping students by skill level to help teachers formulate targeted intervention strategies daily',
-				'Coded React forms that auto-generate based on database configuration, allowing teachers to create new assessment formats without requiring developer intervention'
-			],
-			link: 'https://github.com/sisirpdl',
-			tags: ['Django', 'React', 'PostgreSQL']
-		},
-		{
-			title: 'Sticky Notes App (Meta Hackathon)',
-			bullets: [
-				'Leveraged cutting-edge IWSDK tools and immersive AR/VR technologies to engineer a spatial sticky notes application for the Meta Quest ecosystem',
-				'Implemented high-fidelity hand grab interactions and precise ray casting algorithms to enable intuitive spatial interaction and object placement in 3D space'
-			],
-			link: '',
-			tags: ['IWSDK', 'AR/VR', 'Meta Quest', 'Ray Casting']
+			link: 'https://github.com/sisirpdl/kanbanboard',
+			tags: ['.NET 8', 'SignalR', 'RabbitMQ', 'Docker', 'Azure']
 		},
 		{
 			title: 'LLM-powered Conversational Avatar',
@@ -40,21 +40,13 @@
 			tags: ['LLaMA 2', 'Python', 'Docker', 'Wav2Lip']
 		},
 		{
-			title: 'A-Level Notes App',
+			title: 'Android Mobile App — A-Level Notes',
 			bullets: [
 				'Launched a Flutter app on the Play Store that syncs notes and past papers via Firebase, serving over 10,000 users',
 				'Designed a responsive UI with instant search capabilities, allowing students to find Math and Physics topics immediately and contributing to a 4.8-star average rating'
 			],
 			link: 'https://github.com/sisirpdl/alevelnotes',
 			tags: ['Flutter', 'Firebase', 'Google Play']
-		},
-		{
-			title: 'Advanced Text Analyzer',
-			bullets: [
-				'Increased throughput 24% on 1 GB files by engineering a text analyzer using Tries (prefix search), Hash Tables (O(1) lookups), and a Binomial Heap (top-k extraction)'
-			],
-			link: 'https://github.com/sisirpdl/advance-dsa-sp25/tree/main/100_final_project',
-			tags: ['C++', 'Tries', 'Hash Tables', 'Binomial Heap']
 		}
 	];
 </script>

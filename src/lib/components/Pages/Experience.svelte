@@ -1,21 +1,21 @@
 <script>
 	const experiences = [
 		{
-			title: 'AI Security Developer',
-			company: 'Cyberclinics, DSU',
-			period: 'Aug 2024 - Present',
+			title: 'Software Developer Intern',
+			company: 'Capital Services',
+			period: 'May 2026 - Aug 2026',
 			bullets: [
-				'Developed and deployed modular Python agents, scanning IPs, URLs, and files against VirusTotal and auto-posting results to Microsoft Defender tickets, resulting in a 40% reduction in false positive investigation',
-				'Built automated playbooks for email phishing analysis, parsing headers and bodies and validating attachments, standardizing Tier-1 alert response workflow and achieving a 55% reduction in response time for phishing incidents',
-				'Fine-tuned small language models (Phi-3) to translate natural language into executable KQL, enabling analysts to query complex log streams and saving approximately 8 hours weekly',
-				'Managed student threat detection team on developing custom yara rules, identifying malicious patterns in network traffic, and integrating with SIEM for real-time alerting'
+				'Enhanced C#/.NET fraud, authorization, and rewards systems integrated with Fiserv, FICO Falcon, and ACES, supporting transaction processing for 6 bank clients serving 1M+ cardholders',
+				'Designed and shipped two rewards features end-to-end using a WinForms UI, C# business layer, and SQL stored procedures, enabling clients to configure reward tiers without code changes',
+				'Integrated Plaid APIs to retrieve bank-account risk scores and compute cash-flow metrics for credit-line-increase decisions alongside traditional bureau scores',
+				'Authored NUnit/Moq test suites for 30+ database-backed payment workflows, making previously untestable legacy code verifiable and reducing regression defects'
 			],
-			technologies: ['Python', 'Phi-3', 'KQL', 'VirusTotal', 'Microsoft Defender', 'YARA', 'SIEM']
+			technologies: ['C#', '.NET', 'WinForms', 'SQL', 'Plaid API', 'NUnit', 'Moq']
 		},
 		{
-			title: 'Software Developer',
-			company: 'SD Elementary Schools Partnership',
-			period: 'Oct 2025 - Apr 2026',
+			title: 'Assessment Software Developer',
+			company: 'Dakota State University',
+			period: 'Jan 2026 - May 2026',
 			bullets: [
 				'Led a 6-person Agile team to deploy a web app that automates scoring for literacy assessments, replacing static spreadsheets with a system that tracks historical progress and groups students for immediate academic support',
 				'Structured a data model using Django ORM to track student history, automatically grouping students by skill level to help teachers formulate targeted intervention strategies daily',
@@ -24,11 +24,22 @@
 			technologies: ['Django', 'React', 'PostgreSQL', 'Agile']
 		},
 		{
+			title: 'Junior Cybersecurity Analyst',
+			company: 'DSU (Google Cybersecurity Clinics Fund)',
+			period: 'Aug 2024 - Dec 2025',
+			bullets: [
+				'Served as primary developer for internal AI/ML automation tools, fine-tuning Mistral-7B and Phi-3 to translate natural language into executable KQL and saving analysts 8+ hours weekly on SIEM log analysis',
+				'Automated Tier-1 threat-hunting workflows using Python and integrated VirusTotal with Microsoft Defender EDR, reducing false-positive investigations by 40%',
+				'Built incident-response playbooks for email phishing that dynamically parse headers and validate attachments, cutting response times by 55%'
+			],
+			technologies: ['Python', 'Mistral-7B', 'Phi-3', 'KQL', 'SIEM', 'VirusTotal', 'Microsoft Defender EDR']
+		},
+		{
 			title: 'Computer Science Researcher',
 			company: 'Dakota State University',
 			period: 'Aug 2023 - Feb 2024',
 			bullets: [
-				'Programmed a simulation environment to benchmark 10+ consensus protocols, rigorously quantifying transaction throughput and network fault tolerance to evaluate viability for high-stakes electronic voting'
+				'Analyzed and benchmarked 10+ blockchain consensus protocols against strict data-integrity models, identifying vulnerabilities in secure electronic-voting architectures and synthesizing technical trade-offs into policy recommendations'
 			],
 			technologies: ['Blockchain', 'Consensus Protocols', 'Python']
 		}

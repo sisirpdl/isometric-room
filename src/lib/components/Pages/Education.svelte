@@ -4,17 +4,17 @@
 			degree: 'BS in Computer Science — AI Specialization',
 			institution: 'Dakota State University',
 			period: 'Dec 2026',
-			gpa: '3.84',
+			gpa: '3.80',
 			focus: [
-				'Advanced Data Structures & Algorithms',
-				'Database Management',
+				'Algorithms & Optimization',
+				'Database Management Systems',
 				'Mathematical Foundations of AI',
-				'Artificial Intelligence',
 				'Software Engineering',
 				'Parallel Computing',
-				'Programming Languages'
+				'Number Theory & Cryptography'
 			],
 			awards: [
+				'1st Place, MIT Bitcoin Hackathon (Apr 2026)',
 				'1st Place, FBLA Nationals - Computer Science (Jun 2025)',
 				'Outstanding Undergraduate Research Award (Mar 2024)',
 				'Math Olympiad Finalist, Nepal (Feb 2022)'

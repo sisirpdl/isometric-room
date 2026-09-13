@@ -2,11 +2,11 @@
 	const techStack = [
 		{
 			category: 'Languages',
-			technologies: ['C#', 'Rust', 'C++', 'Python', 'SQL', 'KQL', 'JavaScript']
+			technologies: ['C#', 'C++', 'JavaScript', 'TypeScript', 'Go', 'SQL', 'Python', 'Solidity']
 		},
 		{
 			category: 'Frameworks',
-			technologies: ['.NET 8', 'Django', 'Node.js', 'Flutter', 'SignalR', 'SvelteKit']
+			technologies: ['.NET 8', 'ASP.NET Core', 'Django', 'React', 'Node.js', 'Express', 'SignalR', 'Three.js']
 		},
 		{
 			category: 'Tools',
@@ -14,22 +14,25 @@
 				'Docker',
 				'Git',
 				'PostgreSQL',
+				'SQL Server',
+				'NUnit/Moq',
 				'Firebase',
 				'Azure',
-				'AWS',
-				'Linux',
 				'CI/CD'
 			]
 		},
 		{
-			category: 'Practices',
+			category: 'Concepts',
 			technologies: [
-				'REST APIs',
+				'RESTful APIs',
 				'Clean Architecture',
-				'Event-Driven Architecture',
-				'CQRS',
 				'Microservices',
-				'Agile'
+				'Agile/Scrum',
+				'Test-Driven Development',
+				'Real-Time Systems',
+				'WebSockets',
+				'Lightning Network',
+				'Nostr'
 			]
 		}
 	];

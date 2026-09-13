@@ -11,6 +11,24 @@
 			description:
 				'Finding balance through physical challenges and nature. Whether scaling walls, carving snow, or camping under the stars.',
 			focus: ['Wall Climbing', 'Snowboarding', 'Camping']
+		},
+		{
+			name: 'Coffee Brewing',
+			description:
+				'Exploring different brew methods, origins, and grind profiles to make a consistently great cup of coffee.',
+			focus: ['Pour-Over', 'Espresso', 'Coffee Origins']
+		},
+		{
+			name: 'Wild Food Identification',
+			description:
+				'Learning to identify edible plants and fungi responsibly while spending time outdoors.',
+			focus: ['Foraging', 'Plant Identification', 'Outdoor Safety']
+		},
+		{
+			name: 'Raspberry Pi & Microcontroller Tinkering',
+			description:
+				'Building small hands-on projects that connect sensors, hardware, and everyday ideas.',
+			focus: ['Raspberry Pi', 'Microcontrollers', 'DIY Projects']
 		}
 	];
 </script>
