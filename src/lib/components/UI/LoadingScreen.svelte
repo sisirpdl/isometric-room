@@ -3,7 +3,7 @@
   import { isSceneLoading, sceneBytes, sceneProgress } from '$lib/stores/loading'
 
   $: percentage = Math.round($sceneProgress * 100)
-  $: hasByteProgress = $sceneBytes.total > 0
+  $: hasByteProgress = $sceneBytes.loaded > 0
   $: loadedMegabytes = ($sceneBytes.loaded / 1024 / 1024).toFixed(1)
   $: totalMegabytes = ($sceneBytes.total / 1024 / 1024).toFixed(1)
 </script>
