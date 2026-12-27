@@ -34,10 +34,10 @@
 					stroke-width="2"
 				/>
 			</svg>
-			<span>Full screen</span>
+			<span>{stage.away ? 'Explore my room' : 'Full screen'}</span>
 		{/if}
 	</button>
-	<HelpButton />
+	{#if !stage.away}<HelpButton />{/if}
 </div>
 <p class="spoken" role="status">
 	{eggs.message && `${eggs.message} Found ${eggs.found.size} of ${eggs.total}.`}

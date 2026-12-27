@@ -95,7 +95,8 @@
 
 	/** Beside the page, dragging turns the room. In the full-screen room the camera has its own controls. */
 	function startDrag(event: PointerEvent) {
-		if (stage.mode !== 'page' || !stage.revealed || dragging || event.button !== 0) return;
+		if (stage.mode !== 'page' || !stage.revealed || stage.away) return;
+		if (dragging || event.button !== 0) return;
 		if ((event.target as Element).closest('button')) return;
 		dragging = { id: event.pointerId, x: event.clientX, y: event.clientY };
 	}
@@ -153,8 +154,8 @@
 		</main>
 	</div>
 
-	<!-- The room stays live at every stop: hover it, click it, drag it -->
-	<div class="stage" class:inRoom inert={busy} onpointerdown={startDrag}>
+	<!-- The room is live wherever it shows: hover it, click it, drag it -->
+	<div class="stage" class:inRoom class:away={stage.away} inert={busy} onpointerdown={startDrag}>
 		{#if browser}
 			<IsometricRoom
 				onpage={(page) => ($currentPage = page)}
@@ -194,6 +195,9 @@
 	:global(body) {
 		cursor: grab;
 	}
+	:global(body:has(.stage.away)) {
+		cursor: auto;
+	}
 
 	.stage {
 		position: fixed;
@@ -224,7 +228,7 @@
 			opacity 0.35s ease,
 			visibility 0.35s;
 	}
-	.away {
+	.page.away {
 		visibility: hidden;
 		opacity: 0;
 	}
@@ -318,6 +322,10 @@
 	}
 	.site :global(.button.primary) {
 		background: var(--flag-yellow);
+		color: var(--ink);
+	}
+	.site :global(.button.light) {
+		background: var(--snow);
 		color: var(--ink);
 	}
 	.site :global(.button:active) {

@@ -48,10 +48,6 @@
 	p {
 		font-size: 1.125rem;
 	}
-	.actions .light.button {
-		background: var(--snow);
-		color: var(--ink);
-	}
 	.contact {
 		display: flex;
 		flex-wrap: wrap;

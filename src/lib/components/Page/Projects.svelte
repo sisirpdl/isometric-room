@@ -6,8 +6,6 @@
 	<h2 id="projects-title" class="strip words-on-land">Things I've built</h2>
 	{#each PROJECTS as project (project.title)}
 		<div class="project" data-project>
-			<!-- The 3D pieces build this project's scene here, above the words -->
-			<div class="scene" data-scene aria-hidden="true"></div>
 			<article class="words-on-land">
 				<h3>{project.title}</h3>
 				<p class="summary">{project.summary}</p>
@@ -23,6 +21,16 @@
 				<a href={project.link.href} target="_blank" rel="noopener noreferrer">{project.link.text}</a
 				>
 			</article>
+			{#if project.screens}
+				<div class="screens">
+					{#each project.screens as { src, alt } (src)}
+						<img {src} {alt} width="540" height="960" loading="lazy" />
+					{/each}
+				</div>
+			{:else}
+				<!-- The 3D pieces build this project's scene here, beside the words -->
+				<div class="scene" data-scene aria-hidden="true"></div>
+			{/if}
 		</div>
 	{/each}
 </section>
@@ -34,23 +42,66 @@
 		src: url('@fontsource/mukta/files/mukta-latin-600-normal.woff2') format('woff2');
 		unicode-range: U+7A;
 	}
-	section.projects {
-		gap: 9svh;
+	section.projects.beside {
+		gap: 14svh;
+		width: 100%;
+		padding-right: clamp(1.5rem, 5vw, 5rem);
 	}
 	.project {
+		display: grid;
+		grid-template-columns: min(28rem, 36vw) 1fr;
+		align-items: center;
+		gap: 6vw;
 		width: 100%;
+		min-height: 80svh;
 	}
 	.scene {
-		height: 32svh;
-		margin-bottom: 4svh;
+		height: 60svh;
 	}
+	.screens {
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		gap: 2rem;
+	}
+	/* Each picture of an app sits in a simple phone */
+	.screens img {
+		width: auto;
+		max-width: calc(50% - 1rem);
+		height: auto;
+		max-height: 68svh;
+		border: 0.5rem solid var(--ink);
+		border-radius: 1.75rem;
+		box-shadow: 0 1.5rem 3rem rgb(7 21 42 / 0.45);
+	}
+	.screens img + img {
+		margin-top: 5rem;
+	}
+
 	@media (max-width: 767px) {
-		section.projects {
+		section.projects.beside {
 			gap: 22svh;
+			padding-right: 1rem;
+		}
+		.project {
+			display: flex;
+			flex-direction: column-reverse;
+			gap: 3.5rem;
 		}
 		.scene {
-			height: 26svh;
-			margin-bottom: 2svh;
+			width: 100%;
+			height: 34svh;
+		}
+		.screens {
+			gap: 1rem;
+		}
+		.screens img {
+			max-height: 36svh;
+			border-width: 0.375rem;
+			border-radius: 1.25rem;
+		}
+		.screens img + img {
+			margin-top: 2rem;
 		}
 	}
 

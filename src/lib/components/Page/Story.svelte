@@ -5,7 +5,7 @@
 </script>
 
 <section class="beside" data-shot="map" id="story" aria-labelledby="story-title">
-	<h2 id="story-title" class="strip words-on-land">From Nepal to Chicago</h2>
+	<h2 id="story-title" class="sr-only">My story</h2>
 	{#each CHAPTERS as chapter (chapter.title)}
 		<article class="words-on-land" data-chapter>
 			<p class="when">{chapter.when}</p>

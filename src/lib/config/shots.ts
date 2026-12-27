@@ -15,8 +15,6 @@ export interface Shot {
 	/** Size of the area to show, in metres. */
 	width: number;
 	height: number;
-	/** contain keeps the area inside the picture, cover fills the picture with it. */
-	fit: 'contain' | 'cover';
 	/** How far away the camera stands. Anything closer to it is not drawn. */
 	distance: number;
 	/** Where the target sits in the picture. 0 is the middle, 1 is a full screen to the right or up. */
@@ -34,30 +32,18 @@ export const POSTER = {
 	height: 0.504
 };
 
-/** The mountains, seen so close that the poster's edges are outside the screen. */
-export const OPENING: Shot = {
-	target: POSTER.position,
-	turn: 0,
-	tilt: 0,
-	width: POSTER.width,
-	height: POSTER.height,
-	fit: 'cover',
-	distance: 0.4
-};
-
 export const ROOM: Shot = {
 	target: [0.05, 1, 0],
 	turn: -46.9,
 	tilt: 28.9,
 	width: 4.75,
 	height: 4.6,
-	fit: 'contain',
 	distance: 8
 };
 
 /**
- * Every stop on the page keeps the same distance and only turns the room. The words
- * are on the left of it, or below it on narrow screens.
+ * The room floats beside the words on the first screen and at the resume, and is out of
+ * sight in between, so the landscape has that space to itself.
  */
 const HOME: Shot = {
 	...ROOM,
@@ -66,13 +52,16 @@ const HOME: Shot = {
 	wideArea: [0.5, 0.65],
 	narrowArea: [0.74, 0.48]
 };
-const turnTo = (turn: number, tilt: number): Shot => ({ ...HOME, turn, tilt });
+const AWAY: Shot = { ...HOME, wide: [0.95, 0.15], narrow: [0, 1] };
+
+/** Before the first screen, the room waits below the edge. */
+export const OPENING: Shot = { ...HOME, turn: -75, wide: [0.2, -1], narrow: [0, -1.2] };
 
 export const PAGE_SHOTS: Record<ShotName, Shot> = {
 	home: HOME,
-	monitor: turnTo(-27, 20),
-	map: turnTo(-13, 13),
-	printer: turnTo(-30, 38)
+	monitor: { ...AWAY, turn: -27, tilt: 20 },
+	map: { ...AWAY, turn: -13, tilt: 13 },
+	printer: { ...HOME, turn: -30, tilt: 38 }
 };
 
 /** Turned towards the map and the mountain poster. */
@@ -80,10 +69,3 @@ export const NEPAL_VIEW = { turn: -10, tilt: 9 };
 
 /** How far the room can be dragged at a stop. Further round, the walls hide the room. */
 export const DRAG_LIMITS = { turn: [-88, -2], tilt: [4, 75] };
-
-/** Places on the wall map, a little in front of it. */
-export const NEPAL: [number, number, number] = [-1.36, 1.758, 0.318];
-export const MADISON: [number, number, number] = [-1.36, 1.836, 1.1];
-export const BOSTON: [number, number, number] = [-1.36, 1.828, 0.988];
-export const SIOUX_FALLS: [number, number, number] = [-1.36, 1.833, 1.098];
-export const CHICAGO: [number, number, number] = [-1.36, 1.826, 1.059];

@@ -231,7 +231,7 @@
 			type="button"
 			class="hotspot"
 			class:open={isOpen(item)}
-			class:dotted={!item.quiet && !visited.has(item.key) && !stage.building}
+			class:dotted={!item.quiet && !visited.has(item.key)}
 			data-side={item.side}
 			data-hotspot={item.key}
 			onclick={() => onselect(item.key)}

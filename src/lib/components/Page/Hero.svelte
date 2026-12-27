@@ -13,7 +13,7 @@
 			</p>
 			<div class="actions">
 				<a class="button primary" href="#projects">See my work</a>
-				<button type="button" class="button" onclick={() => stage.openRoom()}>
+				<button type="button" class="button light" onclick={() => stage.openRoom()}>
 					Explore my room
 				</button>
 			</div>

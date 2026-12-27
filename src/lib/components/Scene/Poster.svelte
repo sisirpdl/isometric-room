@@ -6,7 +6,7 @@
 	import mountains from '$lib/images/mountains.webp';
 
 	// A sharp copy of the mountain poster. It hangs just in front of the small one
-	// in the model, and shows before the model has loaded.
+	// in the model.
 	const texture = new TextureLoader().load(mountains);
 	texture.colorSpace = SRGBColorSpace;
 	texture.minFilter = LinearMipmapLinearFilter;

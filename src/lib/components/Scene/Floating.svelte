@@ -7,7 +7,7 @@
 
 	let { children }: { children: Snippet } = $props();
 
-	// The room drifts up and down a little, once it has left the poster behind
+	// The room drifts up and down a little, once it has arrived
 	const group = new Group();
 	let time = 0;
 	useTask((delta) => {

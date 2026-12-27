@@ -1,3 +1,6 @@
+import alevelHome from '$lib/images/apps/alevel-home.webp';
+import alevelNotes from '$lib/images/apps/alevel-notes.webp';
+
 /** Words for the one-page story. The full details stay in the pages the room opens. */
 
 /** Landscapes that can stand behind the room. Each is a picture made in Blender. */
@@ -9,6 +12,8 @@ export interface Project {
 	details: string[];
 	tags: string[];
 	link: { text: string; href: string };
+	/** Pictures of the app, shown on phones instead of the 3D pieces. */
+	screens?: { src: string; alt: string }[];
 }
 
 export const PROJECTS: Project[] = [
@@ -63,7 +68,14 @@ export const PROJECTS: Project[] = [
 			'Notes and past papers sync through Firebase, with instant search for math and physics.'
 		],
 		tags: ['Flutter', 'Firebase', 'Google Play'],
-		link: { text: 'See A-Level Notes on GitHub', href: 'https://github.com/sisirpdl/alevelnotes' }
+		link: { text: 'See A-Level Notes on GitHub', href: 'https://github.com/sisirpdl/alevelnotes' },
+		screens: [
+			{
+				src: alevelHome,
+				alt: 'The home screen of A-Level Notes, with physics, maths, past papers and the syllabus'
+			},
+			{ src: alevelNotes, alt: 'The notes screen of A-Level Notes, with maths and physics' }
+		]
 	}
 ];
 
@@ -81,7 +93,7 @@ export const CHAPTERS: Chapter[] = [
 		when: 'Nepal',
 		title: 'Where I was born',
 		text: 'In 2022 I was a Math Olympiad finalist here.',
-		place: 'nepal'
+		place: 'himalaya'
 	},
 	{
 		when: '2023, Madison, South Dakota',
@@ -112,14 +124,14 @@ export const CHAPTERS: Chapter[] = [
 	{
 		when: 'April 2026, Boston',
 		title: 'First place, MIT Bitcoin Hackathon',
-		text: 'We built BitLazarus. A year earlier I won first place in computer science at FBLA Nationals.',
+		text: 'A year earlier I also won first place in computer science at FBLA Nationals.',
 		place: 'chicago',
 		miles: 1294
 	},
 	{
 		when: 'Now, Chicago',
-		title: 'Building Clutch',
-		text: 'I am a cofounder of a fitness game for squads.',
+		title: 'Building from here',
+		text: 'The next chapter starts in this city.',
 		place: 'chicago',
 		miles: 847
 	}

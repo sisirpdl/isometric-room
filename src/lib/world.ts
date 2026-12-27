@@ -6,11 +6,11 @@ import type { Place } from '$lib/config/story';
  */
 export const world = {
 	/** The landscape behind the room. */
-	place: 'himalaya' as Place,
-	/** The page's opening words are on screen, straight on top of the landscape. */
+	place: 'nepal' as Place,
+	/** The page's opening words are on screen. */
 	words: 1,
-	/** The projects, story or resume are on screen, straight on top of the landscape. */
-	reading: 0,
+	/** The page's words are on screen, straight on top of the landscape. */
+	reading: 1,
 	/** Which project is in front of the visitor. 1.5 is halfway from the second to the third. */
 	project: 0,
 	/** How much the project pieces are out in the room, 0 to 1. */
@@ -19,7 +19,7 @@ export const world = {
 	snow: 0,
 	/** How far the camera has turned, in radians. Moves the landscape behind the room. */
 	turn: 0,
-	/** 0 while the poster fills the screen, 1 once the room is out in the open. */
+	/** 0 while the room waits below the screen, 1 once it has arrived. */
 	open: 0
 };
 

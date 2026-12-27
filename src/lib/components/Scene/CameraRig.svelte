@@ -6,7 +6,7 @@
 	import type { OrbitControls as ThreeOrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { isSceneLoading } from '$lib/stores/loading';
-	import { resumePaper, storyProgress } from '$lib/stores/story';
+	import { resumePaper } from '$lib/stores/story';
 	import { ScrollTrack, SHOTS, stage, type ScrollPosition, type ShotName } from '$lib/stage.svelte';
 	import { DRAG_LIMITS, NEPAL_VIEW, OPENING, PAGE_SHOTS, ROOM, type Shot } from '$lib/config/shots';
 	import { ROOM_POSITION, ROOM_TURN } from '$lib/config/room';
@@ -15,9 +15,9 @@
 	import { smoothstep, world } from '$lib/world';
 
 	const OPENING_KEY = 'opening-seen';
-	const LOOK_AT_MOUNTAINS_S = 1.6;
-	const PULL_BACK_S = 3;
-	const PULL_BACK_AGAIN_S = 1.4;
+	const LOOK_AT_VILLAGE_S = 0.8;
+	const ARRIVE_S = 2.4;
+	const ARRIVE_AGAIN_S = 1.4;
 	const ROOM_MOVE_S = 1.1;
 	const NEPAL_MOVE_S = 1.8;
 
@@ -65,7 +65,7 @@
 			target: new Vector3(...shot.target).applyAxisAngle(up, ROOM_TURN).add(ROOM_POSITION),
 			turn: MathUtils.degToRad(shot.turn),
 			tilt: MathUtils.degToRad(shot.tilt),
-			zoom: Math.log(shot.fit === 'cover' ? Math.max(...zooms) : Math.min(...zooms)),
+			zoom: Math.log(Math.min(...zooms)),
 			distance: shot.distance,
 			shift: (narrow ? shot.narrow : shot.wide) ?? [0, 0]
 		};
@@ -193,16 +193,16 @@
 		};
 		world.project = project;
 		world.projects = onPage ? at('monitor') : 0;
-		stage.building = world.projects > 0.4;
+		stage.away = onPage && at('home') < 0.01 && at('printer') < 0.01;
 		world.words = onPage || stage.mode === 'opening' ? at('home') : 0;
-		world.reading = onPage ? 1 - at('home') : 0;
+		world.reading = onPage || stage.mode === 'opening' ? 1 : 0;
 
 		// The land changes halfway between two stops, and halfway between two cards
 		const stop = SHOTS[travel < 0.5 ? from : from + 1];
-		world.place = 'himalaya';
-		if (!stage.nepal && stop === 'monitor') world.place = 'nepal';
-		if (!stage.nepal && stop === 'map') world.place = CHAPTERS[Math.round(chapter)].place;
-		if (!stage.nepal && stop === 'printer') world.place = 'chicago';
+		if (stage.nepal || stop === 'monitor') world.place = 'himalaya';
+		else if (stop === 'home') world.place = 'nepal';
+		else if (stop === 'map') world.place = CHAPTERS[Math.round(chapter)].place;
+		else world.place = 'chicago';
 		world.snow = stage.nepal ? 1 : 0;
 
 		const before = Math.floor(chapter);
@@ -249,17 +249,16 @@
 
 		const scroll = track.update(step, prefersReducedMotion.current);
 		describe(scroll);
-		storyProgress.set(scroll.chapter);
 		resumePaper.set(stage.mode === 'room' ? 0 : scroll.read.printer);
 
 		if (stage.mode === 'opening') {
 			apply(toPose(OPENING));
 			waited += step;
-			const wait = returning || hurry || window.scrollY > 0 ? 0 : LOOK_AT_MOUNTAINS_S;
+			const wait = returning || hurry || window.scrollY > 0 ? 0 : LOOK_AT_VILLAGE_S;
 			if ($isSceneLoading || waited < wait) return;
 			stage.mode = 'page';
 			lastMode = 'page';
-			leave(current, returning || hurry ? PULL_BACK_AGAIN_S : PULL_BACK_S);
+			leave(current, returning || hurry ? ARRIVE_AGAIN_S : ARRIVE_S);
 		}
 
 		let goal: Pose;
@@ -275,7 +274,7 @@
 				? Math.round(scroll.travel)
 				: smooth(scroll.travel);
 			goal = next ? blend(from, toPose(PAGE_SHOTS[next]), travel) : from;
-			addDrag(goal, step, scroll.travel > 0 && scroll.travel < 1);
+			addDrag(goal, step, stage.away || (scroll.travel > 0 && scroll.travel < 1));
 		}
 
 		if (leaving && moved < 1) {

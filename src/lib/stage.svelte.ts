@@ -1,9 +1,9 @@
 import { NARROW_SCREEN } from '$lib/config/screen';
 
 /**
- * Shared state of the one continuous camera shot.
+ * Shared state of the page and the room.
  *
- * opening: the mountains fill the screen while the room loads
+ * opening: the village fills the screen while the room loads
  * page:    scrolling moves the camera
  * room:    the room is open full screen and the visitor moves the camera
  */
@@ -14,10 +14,10 @@ export const SHOTS: ShotName[] = ['home', 'monitor', 'map', 'printer'];
 
 class Stage {
 	mode = $state<StageMode>('opening');
-	/** The camera has pulled back from the poster far enough to show the page. */
+	/** The room has arrived, so the page can be used. */
 	revealed = $state(false);
-	/** The project pieces are out, so the dots that mark what can be tapped step aside. */
-	building = $state(false);
+	/** The room is out of sight, beside the projects and the story. */
+	away = $state(false);
 	/** The visitor clicked the map, and the room is showing Nepal. */
 	nepal = $state(false);
 	/** Miles travelled in the story so far, or null outside the story. */

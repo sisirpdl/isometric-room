@@ -11,7 +11,6 @@
 	import PrayerFlags from './PrayerFlags.svelte';
 	import Room from './Room.svelte';
 	import Snow from './Snow.svelte';
-	import StoryRoute from './StoryRoute.svelte';
 	import { eggs } from '$lib/eggs.svelte';
 	import { stage } from '$lib/stage.svelte';
 	import { ROOM_POSITION, ROOM_TURN } from '$lib/config/room';
@@ -40,14 +39,13 @@
 	<Floating>
 		<T.Group position={ROOM_POSITION.toArray()} rotation.y={ROOM_TURN}>
 			<Poster />
-			<!-- Tied above the poster's corners, so they stay on the wall after the camera pulls back -->
+			<!-- Tied above the poster's corners -->
 			<PrayerFlags
 				from={[-1.374, 2.075, -0.41]}
 				to={[-1.374, 2.045, -1.43]}
 				sag={0.105}
 				count={25}
 			/>
-			<StoryRoute />
 			<Snow />
 			{#if eggs.complete}
 				<!-- The reward for finding everything: flags across the whole room -->

@@ -15,13 +15,12 @@
 		Vector3
 	} from 'three';
 	import { prefersReducedMotion } from 'svelte/motion';
-	import { ROOM_POSITION, ROOM_TURN } from '$lib/config/room';
 	import { ease, random, world } from '$lib/world';
 
 	/**
-	 * A hundred small pieces that fly out of the monitor and build a scene for each
-	 * project in the space above its words: a beating heart, files, two phones, coins and
-	 * a pile of paper. The same pieces rebuild themselves every time.
+	 * A hundred small pieces that fly together and build a scene for each
+	 * project in the space beside its words: a beating heart, files, two phones and
+	 * coins. The same pieces rebuild themselves every time.
 	 */
 	const COUNT = 100;
 	const PIECE = 0.12;
@@ -215,39 +214,7 @@
 		});
 	}
 
-	/** A-Level Notes: a messy pile, and the right note flying out of it. */
-	function papers(i: number, time: number) {
-		const turn = Math.floor(time / 2.6);
-		const chosen = (turn * 37) % COUNT;
-		if (i === chosen) {
-			return set({
-				x: 0,
-				y: 0.42,
-				z: 0.6,
-				width: 5.2,
-				height: 6.4,
-				spin: Math.sin(time * 1.6) * 0.05,
-				color: '#f6b71e'
-			});
-		}
-		const spread = random(i, 4) * 2 - 1;
-		const heap = random(i, 5) * (1 - Math.abs(spread));
-		set({
-			x: spread * 0.95,
-			y: -0.85 + heap * 0.75,
-			z: (random(i, 6) - 0.5) * 0.4,
-			width: 1.5,
-			height: 1.9,
-			spin: (random(i, 7) - 0.5) * 2.6,
-			color: ['#ffffff', '#f1e7d2', '#dfe8f4'][i % 3]
-		});
-	}
-
-	const SCENES = [heart, files, phones, coins, papers];
-
-	const toWorld = (x: number, y: number, z: number) =>
-		new Vector3(x, y, z).applyAxisAngle(new Vector3(0, 1, 0), ROOM_TURN).add(ROOM_POSITION);
-	const monitor = toWorld(-1.33, 0.91, -0.95);
+	const SCENES = [heart, files, phones, coins];
 
 	const { camera, size } = useThrelte();
 	const group = new Group();
@@ -282,11 +249,10 @@
 	const scale = new Vector3();
 	const color = new Color();
 	const target = new Vector3();
-	const origin = new Vector3();
-	const inverse = new Quaternion();
 	let time = 0;
 
-	let spots: HTMLElement[] = [];
+	/** The empty space for each project's scene. Projects with pictures of the app have none. */
+	let spots: (HTMLElement | null)[] = [];
 	let spot: number | undefined;
 	const previous = new Matrix4();
 	const toSpot = new Matrix4();
@@ -294,13 +260,16 @@
 	const up = new Vector3();
 	const forward = new Vector3();
 
-	/** Puts the group on the empty space above a project's words. */
+	/** Puts the group on the empty space beside a project's words. */
 	function placeGroup(next: number) {
 		previous.compose(group.position, group.quaternion, group.scale);
 		const oldScale = group.scale.x;
 		const view = $camera as OrthographicCamera;
 		group.quaternion.copy(view.quaternion);
-		if (spots.length === 0) spots = [...document.querySelectorAll<HTMLElement>('[data-scene]')];
+		if (spots.length === 0)
+			spots = [...document.querySelectorAll('[data-project]')].map((project) =>
+				project.querySelector<HTMLElement>('[data-scene]')
+			);
 		const space = spots[next];
 		if (space) {
 			const { left, top, width, height } = space.getBoundingClientRect();
@@ -330,22 +299,20 @@
 		const step = Math.min(delta, 0.1);
 		const still = prefersReducedMotion.current;
 		time += still ? 0 : step;
-		const strength = world.projects;
+		const index = Math.round(world.project);
+		const strength = spots[index] === null ? 0 : world.projects;
 		mesh.visible = strength > 0.01 || pieces[0].width > 0.01;
 		if (!mesh.visible) return;
 
-		const index = Math.round(world.project);
 		placeGroup(index);
-		inverse.copy(group.quaternion).invert();
-		origin.copy(monitor).sub(group.position).applyQuaternion(inverse).divideScalar(group.scale.x);
-		const scene = SCENES[index];
+		const scene = SCENES[index] ?? SCENES[0];
 
 		pieces.forEach((piece, i) => {
 			// Without motion, show one clear moment of each scene
 			scene(i, still ? 5 : time);
-			// Pieces leave the monitor one after another, and go back the same way
+			// Pieces arrive one after another, and leave the same way
 			const out = Math.min(1, Math.max(0, strength * 1.6 - random(i, 3) * 0.6));
-			target.set(place.x, place.y, place.z).lerp(origin, 1 - out);
+			target.set(place.x, place.y, place.z).multiplyScalar(0.3 + 0.7 * out);
 			const speed = still || place.jump ? 1000 : piece.speed;
 			const amount = 1 - Math.exp(-step * speed);
 			piece.position.lerp(target, amount);
