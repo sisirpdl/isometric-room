@@ -12,9 +12,9 @@
 	/** Each flight, and the chapter of the story that it lands in. */
 	const FLIGHTS = [
 		{ from: NEPAL, to: MADISON, chapter: 1 },
-		{ from: MADISON, to: BOSTON, chapter: 4 },
-		{ from: BOSTON, to: SIOUX_FALLS, chapter: 5 },
-		{ from: SIOUX_FALLS, to: CHICAGO, chapter: 6 }
+		{ from: MADISON, to: SIOUX_FALLS, chapter: 4 },
+		{ from: SIOUX_FALLS, to: BOSTON, chapter: 5 },
+		{ from: BOSTON, to: CHICAGO, chapter: 6 }
 	].map(({ from, to, chapter }) => {
 		const start = new Vector3(...from);
 		const end = new Vector3(...to);

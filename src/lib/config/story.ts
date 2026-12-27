@@ -125,17 +125,17 @@ export const CHAPTERS: Chapter[] = [
 		place: 'prairie'
 	},
 	{
-		when: 'April 2026, Boston',
-		title: 'First place, MIT Bitcoin Hackathon',
-		text: 'We built BitLazarus. A year earlier I won first place in computer science at FBLA Nationals.',
-		place: 'boston',
-		miles: 1310
-	},
-	{
 		when: 'Summer 2026, Sioux Falls',
 		title: 'Capital Services',
 		text: 'As a software developer intern, I worked on fraud and rewards systems for card programs with more than a million cardholders.',
 		place: 'prairie',
+		miles: 37
+	},
+	{
+		when: 'April 2026, Boston',
+		title: 'First place, MIT Bitcoin Hackathon',
+		text: 'We built BitLazarus. A year earlier I won first place in computer science at FBLA Nationals.',
+		place: 'chicago',
 		miles: 1294
 	},
 	{
@@ -143,7 +143,7 @@ export const CHAPTERS: Chapter[] = [
 		title: 'Building Clutch',
 		text: 'I am a cofounder of a fitness game for squads.',
 		place: 'chicago',
-		miles: 476
+		miles: 847
 	}
 ];
 
