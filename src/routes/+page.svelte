@@ -2,6 +2,7 @@
   import IsometricRoom from '$lib/components/Scene/IsometricRoom.svelte'
   import PageOverlay from '$lib/components/UI/PageOverlay.svelte'
   import LoadingScreen from '$lib/components/UI/LoadingScreen.svelte'
+  import HelpButton from '$lib/components/UI/HelpButton.svelte'
   import { currentPage } from '$lib/stores/navigation'
 
   // Special action handlers
@@ -80,10 +81,13 @@
   <LoadingScreen />
 
   <!-- 3D Room - Always Mounted -->
-  <IsometricRoom
-    on:objectClick={handleObjectClick}
-    on:specialAction={handleSpecialAction}
-  />
+  <div inert={$currentPage !== null}>
+    <IsometricRoom
+      on:objectClick={handleObjectClick}
+      on:specialAction={handleSpecialAction}
+    />
+    <HelpButton />
+  </div>
 
   <!-- Content Overlay - Shows on top when page selected -->
   {#if $currentPage}

@@ -1,12 +1,16 @@
 <script lang="ts">
-	import { T, useLoader, useTask } from '@threlte/core';
+	import { T, useLoader } from '@threlte/core';
 	import { useGltfAnimations, interactivity, useDraco } from '@threlte/extras';
 	import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 	import { finishSceneLoading, updateSceneProgress } from '$lib/stores/loading';
+	import { activeHotspot, showAllHotspots } from '$lib/stores/hotspots';
+	import { HOTSPOTS } from '$lib/config/hotspots';
+	import Hotspots from './Hotspots.svelte';
 	import { createEventDispatcher } from 'svelte';
 	import {
+		Box3,
 		Vector3,
-		Color,
+		type Intersection,
 		type Mesh,
 		type Object3D,
 		MeshStandardMaterial,
@@ -43,10 +47,30 @@
 		guitar: 'hobby'
 	};
 
-	// Configure interactivity plugin with filter to prevent clicking non-interactive objects
+	// Only the clickable object the visitor is pointing at reacts, never the ones behind it
 	interactivity({
-		filter: (hits) => hits.filter((hit) => hit.object.userData.isInteractive)
+		filter: (hits) => {
+			const interactive = hits.filter((hit) => hit.object.userData.isInteractive);
+			const first = interactive[0];
+			if (!first) return [];
+			if (!first.object.userData.wordBounds) return [first];
+			return [pickWord(interactive.filter((hit) => hit.object.userData.wordBounds))];
+		}
 	});
+
+	// The wall words cross like a crossword, so their click boxes overlap. Pick the word whose
+	// letters are under the pointer, and give a shared letter to the shorter word.
+	function pickWord(hits: Intersection[]) {
+		const rank = (hit: Intersection) => {
+			const bounds: Box3 = hit.object.userData.wordBounds;
+			const size = bounds.getSize(new Vector3());
+			const { x, y } = $gltf!.scene.worldToLocal(hit.point.clone());
+			const onLetters =
+				x >= bounds.min.x && x <= bounds.max.x && y >= bounds.min.y && y <= bounds.max.y;
+			return (onLetters ? 0 : 100) + Math.max(size.x, size.y);
+		};
+		return hits.reduce((best, hit) => (rank(hit) < rank(best) ? hit : best));
+	}
 
 	// Setup Draco loader for compressed models
 	const dracoLoader = useDraco('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
@@ -83,109 +107,39 @@
 	});
 	const { actions } = useGltfAnimations(gltf);
 
-	let interactiveMeshes: Mesh[] = [];
+	// Hotspot key -> tagged object, so tooltips can trigger the same action as a click
+	const hotspotObjects: Record<string, Object3D> = {};
 
 	// Helper: Tag all mesh children of an object as interactive
 	function tagObjectAsInteractive(object: Object3D, userData: Record<string, any>) {
-		// If this is a hitbox, we want to make IT interactive, but make the VISUAL object glow
-		const isHitbox = object.name.toLowerCase().startsWith('hitbox');
-		let glowTarget = object;
-
-		if (isHitbox && userData.glow) {
-			// Try to find the visual object (remove 'hitbox_' prefix)
-			const visualName = object.name.replace(/^hitbox_?/i, '');
-			// We need to search in the scene again
-			// Note: This is a bit inefficient but runs only once at startup
-			let visualObject = object.parent?.getObjectByName(visualName);
-
-			// If not found in parent, try global search (using our findObject helper logic if we had access to it here)
-			// Since we don't have easy access to findObject here without passing it or scope,
-			// let's assume the visual object is a sibling or we can find it via the scene root if we had it.
-			// Actually, we can just use the userData to store the visual target name and resolve it later?
-			// Or better: Pass the scene or findObject to this function.
-
-			// For now, let's try to find it in the same scene graph
-			if (!visualObject && object.parent) {
-				visualObject = object.parent.getObjectByName(visualName);
-			}
-
-			if (visualObject) {
-				glowTarget = visualObject;
-				// Make sure the hitbox itself is invisible but clickable
+		// Hitboxes are invisible click areas around a visible word
+		if (object.name.toLowerCase().startsWith('hitbox')) {
+			const word = object.parent?.getObjectByName(object.name.replace(/^hitbox_?/i, ''));
+			if (word) {
+				word.updateMatrix();
+				const bounds = new Box3();
+				word.traverse((child) => {
+					const mesh = child as Mesh;
+					if (!mesh.isMesh) return;
+					mesh.geometry.computeBoundingBox();
+					bounds.union(mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrix));
+				});
+				userData = { ...userData, wordBounds: bounds };
 				object.traverse((child) => {
-					if ((child as Mesh).isMesh) {
-						(child as Mesh).visible = false; // Hide hitbox
-					}
+					if ((child as Mesh).isMesh) child.visible = false;
 				});
 			} else {
-				console.warn(`Could not find visual target '${visualName}' for hitbox '${object.name}'`);
+				console.warn(`Could not find the word for hitbox '${object.name}'`);
 			}
 		}
 
-		// Tag the interactive object (the hitbox or the object itself)
 		object.traverse((child) => {
 			if ((child as Mesh).isMesh) {
-				const mesh = child as Mesh;
-				mesh.userData.isInteractive = true;
-				Object.assign(mesh.userData, { ...userData, rootObject: object });
+				Object.assign(child.userData, { ...userData, isInteractive: true, rootObject: object });
 			}
 		});
-
-		// Setup glow on the glow target
-		if (userData.glow) {
-			glowTarget.traverse((child) => {
-				if ((child as Mesh).isMesh) {
-					const mesh = child as Mesh;
-					// We don't tag the visual mesh as interactive if it's separate from the hitbox
-					// But we do add it to the glow list
-
-					const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-					let hasEmissive = false;
-
-					materials.forEach((m) => {
-						const mat = m as MeshStandardMaterial;
-						if (mat.emissive) {
-							mat.emissive = new Color(0xffd700); // Warm Gold glow
-							mat.emissiveIntensity = 0;
-							hasEmissive = true;
-						}
-					});
-
-					if (hasEmissive) {
-						interactiveMeshes.push(mesh);
-					}
-				}
-			});
-		}
+		if (userData.hotspot) hotspotObjects[userData.hotspot] = object;
 	}
-
-	// Glow Animation Loop
-	useTask((delta) => {
-		const time = performance.now() / 1000;
-		// 3 second cycle
-		const cycle = time % 3;
-
-		// Pulse logic:
-		// We want a "heartbeat" or "breath" every 3 seconds.
-		// Let's say the pulse lasts 1.5 seconds, then 1.5 seconds of rest.
-		let intensity = 0;
-
-		if (cycle < 1.5) {
-			// Sine wave from 0 to PI (0 -> 1 -> 0)
-			// (cycle / 1.5) goes from 0 to 1
-			intensity = Math.sin((cycle / 1.5) * Math.PI) * 0.3; // Max intensity 0.3
-		}
-
-		interactiveMeshes.forEach((mesh) => {
-			const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-			materials.forEach((m) => {
-				const mat = m as MeshStandardMaterial;
-				if (mat && mat.emissiveIntensity !== undefined) {
-					mat.emissiveIntensity = intensity;
-				}
-			});
-		});
-	});
 
 	// Reactive: Tag interactive objects when model loads
 	$: if ($gltf) {
@@ -238,21 +192,13 @@
 			if (object) {
 				console.log(`Found special object: ${object.name} (searched for ${name}), tagging...`);
 
-				// Determine which objects should glow
-				// Printer, nataraj, and guitar should glow
-				const shouldGlow =
-					object.name.toLowerCase().includes('printer') ||
-					object.name.toLowerCase().includes('print') ||
-					name === 'nataraj' ||
-					name === 'guitar';
-
 				// Check if this object also has a target page
 				const targetPage = SPECIAL_ACTION_PAGES[name];
 
 				tagObjectAsInteractive(object, {
 					specialAction: action,
 					objectName: name,
-					glow: shouldGlow,
+					hotspot: name in HOTSPOTS ? name : undefined,
 					...(targetPage && { targetPage })
 				});
 			} else {
@@ -273,18 +219,19 @@
 				});
 
 				if (!alreadyTagged) {
-					// Guitar and books look bad with glow, so we disable it
-					const shouldGlow = name !== 'guitar' && name !== 'books';
-					tagObjectAsInteractive(object, { targetPage: page, glow: shouldGlow });
+					tagObjectAsInteractive(object, {
+						targetPage: page,
+						hotspot: name.replace('hitbox_', '')
+					});
 				}
 			} else {
 				console.warn(`Interactive object not found: ${name}`);
 			}
 		});
 
-	} else {
-		// Clear interactive meshes if model unloads/reloads
-		interactiveMeshes = [];
+		// The map has a tooltip but nothing to open yet
+		const map = findObject(HOTSPOTS.nepal.object);
+		if (map) tagObjectAsInteractive(map, { hotspot: 'nepal' });
 	}
 
 	// Helper: Rotate around world Y axis (floor plane)
@@ -315,12 +262,50 @@
 		requestAnimationFrame(update);
 	}
 
-	// Handle click events on interactive objects
+	// Touch has no hover, so the first tap shows the tooltip and the second one opens it
+	let lastPointerType = 'mouse';
+
 	function handleClick(event: any) {
-		const { targetPage, specialAction, objectName, rootObject } = event.object.userData;
+		// Dragging the room around is not a click
+		if (event.delta > 6) return;
+		const { hotspot } = event.object.userData;
+		if (hotspot && lastPointerType === 'touch' && $activeHotspot !== hotspot) {
+			$activeHotspot = hotspot;
+			return;
+		}
+		activate(event.object);
+	}
+
+	function handlePointerMove(event: any) {
+		if (event.nativeEvent.pointerType === 'touch') return;
+		const { hotspot } = event.object.userData;
+		$activeHotspot = hotspot ?? null;
+		document.body.style.cursor = hotspot === 'nepal' ? 'auto' : 'pointer';
+	}
+
+	function handlePointerLeave(event: any) {
+		document.body.style.cursor = 'auto';
+		if (event.nativeEvent.pointerType !== 'touch') $activeHotspot = null;
+	}
+
+	function selectHotspot(key: string) {
+		let mesh: Object3D | undefined;
+		hotspotObjects[key]?.traverse((child) => {
+			if (!mesh && (child as Mesh).isMesh) mesh = child;
+		});
+		if (mesh) activate(mesh);
+	}
+
+	// Run the action of an interactive object
+	function activate(object: Object3D) {
+		const { targetPage, specialAction, objectName, rootObject } = object.userData;
+		if (targetPage || specialAction) {
+			$activeHotspot = null;
+			$showAllHotspots = false;
+		}
 
 		// Use the root object for animations if available, otherwise fallback to the clicked mesh
-		const targetObject = rootObject || event.object;
+		const targetObject = rootObject || object;
 
 		const performNavigation = () => {
 			if (targetPage) {
@@ -427,12 +412,9 @@
 			performNavigation();
 		}
 	}
-
-	// Cursor management
-	const setCursor = (cursor: string) => () => {
-		document.body.style.cursor = cursor;
-	};
 </script>
+
+<svelte:window on:pointerdown|capture={(event) => (lastPointerType = event.pointerType)} />
 
 {#if $gltf}
 	<T
@@ -440,7 +422,10 @@
 		position={[0, -1.2, 0]}
 		rotation={[0, Math.PI / 2 + 0.25, 0]}
 		onclick={handleClick}
-		onpointerenter={setCursor('pointer')}
-		onpointerleave={setCursor('auto')}
-	/>
+		onpointermove={handlePointerMove}
+		onpointerleave={handlePointerLeave}
+		onpointermissed={() => ($activeHotspot = null)}
+	>
+		<Hotspots scene={$gltf.scene} onselect={selectHotspot} />
+	</T>
 {/if}
