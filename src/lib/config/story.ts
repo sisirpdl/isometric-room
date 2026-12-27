@@ -4,7 +4,7 @@ import alevelNotes from '$lib/images/apps/alevel-notes.webp';
 /** Words for the one-page story. The full details stay in the pages the room opens. */
 
 /** Landscapes that can stand behind the room. Each is a picture made in Blender. */
-export type Place = 'nepal' | 'himalaya' | 'prairie' | 'rushmore' | 'chicago';
+export type Place = 'nepal' | 'himalaya' | 'rushmore' | 'prairie' | 'chicago';
 
 export interface Project {
 	title: string;
@@ -99,26 +99,26 @@ export const CHAPTERS: Chapter[] = [
 		when: '2023, Madison, South Dakota',
 		title: 'Dakota State University',
 		text: 'I came to study computer science and AI. I also joined a research project on keeping electronic voting secure.',
-		place: 'prairie',
+		place: 'rushmore',
 		miles: 7479
 	},
 	{
 		when: '2024 to 2025, Madison',
 		title: 'Cybersecurity clinic',
 		text: 'I trained small language models that turn plain English into security searches. It saved the analysts more than 8 hours a week.',
-		place: 'prairie'
+		place: 'rushmore'
 	},
 	{
 		when: 'Spring 2026',
 		title: 'Software for schools',
 		text: 'I led a team of four students to replace reading-test spreadsheets with a web app that shows teachers who needs help.',
-		place: 'rushmore'
+		place: 'prairie'
 	},
 	{
 		when: 'Summer 2026, Sioux Falls',
 		title: 'Capital Services',
 		text: 'As a software developer intern, I worked on fraud and rewards systems for card programs with more than a million cardholders.',
-		place: 'rushmore',
+		place: 'prairie',
 		miles: 37
 	},
 	{
