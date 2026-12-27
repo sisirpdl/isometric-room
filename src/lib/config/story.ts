@@ -1,16 +1,7 @@
 /** Words for the one-page story. The full details stay in the pages the room opens. */
 
 /** Landscapes that can stand behind the room. Each is a picture made in Blender. */
-export type Place =
-	| 'himalaya'
-	| 'clutch'
-	| 'bitlazarus'
-	| 'llmhub'
-	| 'agentpay'
-	| 'notes'
-	| 'prairie'
-	| 'boston'
-	| 'chicago';
+export type Place = 'himalaya' | 'clouds' | 'nepal' | 'prairie' | 'chicago';
 
 export interface Project {
 	title: string;
@@ -18,7 +9,6 @@ export interface Project {
 	details: string[];
 	tags: string[];
 	link: { text: string; href: string };
-	place: Place;
 	/** Cloth colour, in the order prayer flags always hang. */
 	flag: 'blue' | 'white' | 'red' | 'green' | 'yellow';
 }
@@ -34,7 +24,6 @@ export const PROJECTS: Project[] = [
 		],
 		tags: ['SwiftUI', 'Rust', 'Axum', 'PostgreSQL'],
 		link: { text: 'See Clutch on GitHub', href: 'https://github.com/sisirpdl/clutch' },
-		place: 'clutch',
 		flag: 'blue'
 	},
 	{
@@ -46,7 +35,6 @@ export const PROJECTS: Project[] = [
 		],
 		tags: ['Node.js', 'React', 'Lightning Network', 'Three.js'],
 		link: { text: 'See BitLazarus on GitHub', href: 'https://github.com/CroxxN/bit-lazarus' },
-		place: 'bitlazarus',
 		flag: 'white'
 	},
 	{
@@ -61,7 +49,6 @@ export const PROJECTS: Project[] = [
 			text: 'Get LLMHub on Google Play',
 			href: 'https://play.google.com/store/apps/details?id=com.llmhub'
 		},
-		place: 'llmhub',
 		flag: 'red'
 	},
 	{
@@ -72,7 +59,6 @@ export const PROJECTS: Project[] = [
 		],
 		tags: ['Node.js', 'OpenClaw', 'Base', 'Solidity'],
 		link: { text: 'See AgentPay on GitHub', href: 'https://github.com/sisirpdl/agentpay' },
-		place: 'agentpay',
 		flag: 'green'
 	},
 	{
@@ -84,7 +70,6 @@ export const PROJECTS: Project[] = [
 		],
 		tags: ['Flutter', 'Firebase', 'Google Play'],
 		link: { text: 'See A-Level Notes on GitHub', href: 'https://github.com/sisirpdl/alevelnotes' },
-		place: 'notes',
 		flag: 'yellow'
 	}
 ];
@@ -103,7 +88,7 @@ export const CHAPTERS: Chapter[] = [
 		when: 'Nepal',
 		title: 'Where I was born',
 		text: 'In 2022 I was a Math Olympiad finalist here.',
-		place: 'himalaya'
+		place: 'nepal'
 	},
 	{
 		when: '2023, Madison, South Dakota',

@@ -11,7 +11,7 @@
 	import { DRAG_LIMITS, NEPAL_VIEW, OPENING, PAGE_SHOTS, ROOM, type Shot } from '$lib/config/shots';
 	import { ROOM_POSITION, ROOM_TURN } from '$lib/config/room';
 	import { NARROW_SCREEN } from '$lib/config/screen';
-	import { CHAPTERS, MILES, PROJECTS } from '$lib/config/story';
+	import { CHAPTERS, MILES } from '$lib/config/story';
 	import { smoothstep, world } from '$lib/world';
 
 	const OPENING_KEY = 'opening-seen';
@@ -200,10 +200,10 @@
 		// The land changes halfway between two stops, and halfway between two cards
 		const stop = SHOTS[travel < 0.5 ? from : from + 1];
 		world.place = 'himalaya';
-		if (!stage.nepal && stop === 'monitor') world.place = PROJECTS[Math.round(project)].place;
+		if (!stage.nepal && stop === 'monitor') world.place = 'clouds';
 		if (!stage.nepal && stop === 'map') world.place = CHAPTERS[Math.round(chapter)].place;
 		if (!stage.nepal && stop === 'printer') world.place = 'chicago';
-		world.snow = stage.nepal || (stop === 'map' && world.place === 'himalaya') ? 1 : 0;
+		world.snow = stage.nepal ? 1 : 0;
 
 		const before = Math.floor(chapter);
 		const after = Math.min(before + 1, MILES.length - 1);

@@ -16,9 +16,8 @@
 	import { ease, world } from '$lib/world';
 
 	/**
-	 * The land outside the room. Every place is a picture made in Blender
-	 * (blender/landscapes.py) with a second small picture that says how near each part
-	 * is, so near ground slides further than far mountains when the room turns.
+	 * The land outside the room. Every place is a picture made in Blender,
+	 * with a second small picture that says how near each part is, so near ground slides further than far mountains when the room turns.
 	 */
 	const pictures = import.meta.glob<string>('../../images/places/*.webp', {
 		eager: true,
@@ -26,22 +25,13 @@
 		query: '?url'
 	});
 	const url = (name: string) => pictures[`../../images/places/${name}.webp`];
-	const REST: Place[] = [
-		'clutch',
-		'bitlazarus',
-		'llmhub',
-		'agentpay',
-		'notes',
-		'prairie',
-		'boston',
-		'chicago'
-	];
+	const REST: Place[] = ['clouds', 'nepal', 'prairie', 'chicago'];
 	const CHANGE_S = 1.1;
 	/** Where the landmark is, from 0 (left) to 1 (right), so tall screens can show it. */
 	const LANDMARK: Partial<Record<Place, number>> = {
 		himalaya: 0.37,
+		nepal: 0.25,
 		prairie: 0.18,
-		boston: 0.21,
 		chicago: 0.34
 	};
 
