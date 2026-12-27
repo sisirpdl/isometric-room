@@ -3,7 +3,15 @@
 	import { SvelteSet } from 'svelte/reactivity';
 	import { useTask } from '@threlte/core';
 	import { HTML } from '@threlte/extras';
-	import { Box3, Color, Group, Vector3, type Mesh, type MeshStandardMaterial, type Object3D } from 'three';
+	import {
+		Box3,
+		Color,
+		Group,
+		Vector3,
+		type Mesh,
+		type MeshStandardMaterial,
+		type Object3D
+	} from 'three';
 	import { HOTSPOTS, type Hotspot } from '$lib/config/hotspots';
 	import { activeHotspot, showAllHotspots } from '$lib/stores/hotspots';
 
@@ -64,21 +72,19 @@
 		return (amount: number) => (target.position.y = restY + amount * LIFT_HEIGHT);
 	}
 
-	function createBrighten(root: Object3D) {
+	function createBrighten(root: Object3D, isPicture: boolean) {
 		const updates: ((amount: number) => void)[] = [];
 		root.traverse((child) => {
 			const mesh = child as Mesh;
 			if (!mesh.isMesh || Array.isArray(mesh.material)) return;
-			// The wall words share one material, so each needs its own copy to brighten alone.
+			// The wall words share one material, so each gets its own copy to brighten alone.
 			const material = (mesh.material as MeshStandardMaterial).clone();
 			mesh.material = material;
-			if (material.emissiveMap) {
-				const rest = material.emissiveIntensity;
-				updates.push((amount) => (material.emissiveIntensity = rest * (1 + amount * 0.6)));
-			} else {
-				material.emissive = new Color(0xffb46b);
-				updates.push((amount) => (material.emissiveIntensity = amount * 0.45));
-			}
+			// A picture lights up in its own colours. Dark wood needs an orange tint to stand out.
+			material.emissive = new Color(isPicture ? 0xffffff : 0xff6a00);
+			material.emissiveMap = isPicture ? material.map : null;
+			const strength = isPicture ? 0.7 : 0.35;
+			updates.push((amount) => (material.emissiveIntensity = amount * strength));
 		});
 		return (amount: number) => updates.forEach((update) => update(amount));
 	}
@@ -97,8 +103,8 @@
 			const react =
 				hotspot.reaction === 'lift'
 					? createLift(root)
-					: hotspot.reaction === 'brighten'
-						? createBrighten(root)
+					: hotspot.reaction !== 'none'
+						? createBrighten(root, hotspot.reaction === 'brighten-picture')
 						: () => {};
 			react(0);
 			return {
@@ -106,11 +112,11 @@
 				key,
 				react,
 				amount: 0,
-				position: [
-					box.min.x + size.x * x,
-					box.min.y + size.y * y,
-					box.min.z + size.z * z
-				] as [number, number, number]
+				position: [box.min.x + size.x * x, box.min.y + size.y * y, box.min.z + size.z * z] as [
+					number,
+					number,
+					number
+				]
 			};
 		});
 	}

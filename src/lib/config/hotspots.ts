@@ -5,7 +5,7 @@ export interface Hotspot {
 	object: string;
 	label: string;
 	/** How the object reacts on hover. The map only shows its tooltip. */
-	reaction: 'lift' | 'brighten' | 'none';
+	reaction: 'lift' | 'brighten' | 'brighten-picture' | 'none';
 	/** Where the tooltip sits relative to its anchor. */
 	side: HotspotSide;
 	/** Anchor inside the object's bounding box, from 0 (min) to 1 (max) on x, y, z. */
@@ -53,7 +53,7 @@ export const HOTSPOTS: Record<string, Hotspot> = {
 	screen: {
 		object: 'screen',
 		label: "See what I've built",
-		reaction: 'brighten',
+		reaction: 'brighten-picture',
 		side: 'top',
 		anchor: [0.5, 0.5, 0.5]
 	},
