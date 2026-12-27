@@ -83,4 +83,7 @@ export const DRAG_LIMITS = { turn: [-88, -2], tilt: [4, 75] };
 
 /** Places on the wall map, a little in front of it. */
 export const NEPAL: [number, number, number] = [-1.36, 1.758, 0.318];
-export const SOUTH_DAKOTA: [number, number, number] = [-1.36, 1.836, 1.1];
+export const MADISON: [number, number, number] = [-1.36, 1.836, 1.1];
+export const BOSTON: [number, number, number] = [-1.36, 1.828, 0.988];
+export const SIOUX_FALLS: [number, number, number] = [-1.36, 1.833, 1.098];
+export const CHICAGO: [number, number, number] = [-1.36, 1.826, 1.059];

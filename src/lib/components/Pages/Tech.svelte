@@ -2,37 +2,44 @@
 	const techStack = [
 		{
 			category: 'Languages',
-			technologies: ['C#', 'C++', 'JavaScript', 'TypeScript', 'Go', 'SQL', 'Python', 'Solidity']
+			technologies: ['C#', 'SQL', 'Python', 'TypeScript', 'JavaScript', 'Rust', 'Swift']
 		},
 		{
 			category: 'Frameworks',
-			technologies: ['.NET 8', 'ASP.NET Core', 'Django', 'React', 'Node.js', 'Express', 'SignalR', 'Three.js']
-		},
-		{
-			category: 'Tools',
 			technologies: [
-				'Docker',
-				'Git',
-				'PostgreSQL',
-				'SQL Server',
-				'NUnit/Moq',
-				'Firebase',
-				'Azure',
-				'CI/CD'
+				'.NET',
+				'ASP.NET Core',
+				'Node.js',
+				'Express',
+				'Django',
+				'Axum',
+				'React',
+				'React Native',
+				'SwiftUI'
 			]
 		},
 		{
-			category: 'Concepts',
+			category: 'Data & Tools',
 			technologies: [
-				'RESTful APIs',
-				'Clean Architecture',
-				'Microservices',
-				'Agile/Scrum',
-				'Test-Driven Development',
-				'Real-Time Systems',
-				'WebSockets',
-				'Lightning Network',
-				'Nostr'
+				'SQL Server',
+				'PostgreSQL',
+				'Microsoft Azure',
+				'Docker',
+				'CI/CD',
+				'Git',
+				'Plaid API',
+				'Supabase'
+			]
+		},
+		{
+			category: 'AI/ML',
+			technologies: [
+				'PyTorch',
+				'Hugging Face Transformers',
+				'LoRA/QLoRA Fine-Tuning',
+				'RAG',
+				'llama.cpp',
+				'GGUF'
 			]
 		}
 	];

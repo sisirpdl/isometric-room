@@ -20,6 +20,8 @@ class Stage {
 	building = $state(false);
 	/** The visitor clicked the map, and the room is showing Nepal. */
 	nepal = $state(false);
+	/** Miles travelled in the story so far, or null outside the story. */
+	miles = $state<number | null>(null);
 	/** How far the visitor has dragged the room from the camera's own view, in degrees. */
 	drag = { turn: 0, tilt: 0 };
 
@@ -44,6 +46,8 @@ export interface ScrollPosition {
 	read: Record<ShotName, number>;
 	/** Which project is in the middle of the screen, with fractions in between. */
 	project: number;
+	/** The same for the chapters of the story. */
+	chapter: number;
 }
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
@@ -55,18 +59,22 @@ const clamp = (value: number) => Math.min(1, Math.max(0, value));
  */
 export class ScrollTrack {
 	#stops: { name: ShotName; start: number; end: number }[] = [];
-	/** Scroll positions that put each project in the middle of the screen. */
+	/** Scroll positions that put each project and each chapter in the middle of the screen. */
 	#projects: number[] = [];
+	#chapters: number[] = [];
 	#smoothed = -1;
 
 	measure() {
 		const view = window.innerHeight;
 		// On narrow screens the words are read in the lower half
 		const middle = window.innerWidth < NARROW_SCREEN ? 0.75 : 0.5;
-		this.#projects = [...document.querySelectorAll('[data-project]')].map((project) => {
-			const { top, height } = project.getBoundingClientRect();
-			return top + window.scrollY + height / 2 - view * middle;
-		});
+		const centers = (selector: string) =>
+			[...document.querySelectorAll(selector)].map((element) => {
+				const { top, height } = element.getBoundingClientRect();
+				return top + window.scrollY + height / 2 - view * middle;
+			});
+		this.#projects = centers('[data-project]');
+		this.#chapters = centers('[data-chapter]');
 		const last = document.documentElement.scrollHeight - view;
 		this.#stops = SHOTS.flatMap((name) => {
 			const section = document.querySelector(`[data-shot="${name}"]`);
@@ -98,11 +106,16 @@ export class ScrollTrack {
 		const next = this.#stops[from + 1];
 		const travel = next ? clamp((y - here.end) / Math.max(1, next.start - here.end)) : 0;
 
-		let project = 0;
-		this.#projects.forEach((center, index) => {
-			const before = this.#projects[index - 1];
-			if (index > 0) project += clamp((y - before) / (center - before));
-		});
-		return { from, travel, read, project };
+		const passed = (centers: number[]) =>
+			centers
+				.slice(1)
+				.reduce((sum, center, i) => sum + clamp((y - centers[i]) / (center - centers[i])), 0);
+		return {
+			from,
+			travel,
+			read,
+			project: passed(this.#projects),
+			chapter: passed(this.#chapters)
+		};
 	}
 }

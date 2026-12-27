@@ -8,8 +8,8 @@
 		<h1>Namaste, I'm Shishir.</h1>
 		<div class="after">
 			<p>
-				I'm a software developer from Nepal. My study app has more than 10,000 users, and I took
-				first place at the 2026 MIT Bitcoin Hackathon.
+				I'm a software developer from Nepal, now building in Chicago. My study app has more than
+				10,000 users, and I took first place at the 2026 MIT Bitcoin Hackathon.
 			</p>
 			<div class="actions">
 				<a class="button primary" href="#projects">See my work</a>

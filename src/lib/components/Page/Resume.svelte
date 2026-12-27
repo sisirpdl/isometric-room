@@ -10,7 +10,11 @@
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- a file, not a page -->
 			<a class="button" href={RESUME_URL} download="Shishir-Poudel-resume.pdf">Download</a>
 		</div>
-		<p>My code is on <a href="https://github.com/sisirpdl">GitHub</a>.</p>
+		<p class="contact">
+			<a href="mailto:shishirpoudel.edu@gmail.com">Email me</a>
+			<a href="https://www.linkedin.com/in/sisirpdl/">LinkedIn</a>
+			<a href="https://github.com/sisirpdl">GitHub</a>
+		</p>
 	</div>
 </section>
 
@@ -47,6 +51,11 @@
 
 	p {
 		font-size: 1.125rem;
+	}
+	.contact {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 1.25rem;
 	}
 	p a {
 		font-weight: 600;

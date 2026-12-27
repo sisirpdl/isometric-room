@@ -3,40 +3,60 @@
 	import { T } from '@threlte/core';
 	import { CubicBezierCurve3, TubeGeometry, Vector3 } from 'three';
 	import { storyProgress } from '$lib/stores/story';
-	import { NEPAL, SOUTH_DAKOTA } from '$lib/config/shots';
+	import { BOSTON, CHICAGO, MADISON, NEPAL, SIOUX_FALLS } from '$lib/config/shots';
 
 	const LINE = '#c8261f';
-	const RINGS = 160;
+	const RINGS = 80;
 	const SIDES = 6;
 
-	const start = new Vector3(...NEPAL);
-	const end = new Vector3(...SOUTH_DAKOTA);
-	const lift = (point: Vector3, along: number) =>
-		point
-			.clone()
-			.lerp(point === start ? end : start, along)
-			.add(new Vector3(0, 0.3, 0));
-	const curve = new CubicBezierCurve3(start, lift(start, 0.25), lift(end, 0.25), end);
-	const line = new TubeGeometry(curve, RINGS, 0.0045, SIDES);
-	onDestroy(() => line.dispose());
+	/** Each flight, and the chapter of the story that it lands in. */
+	const FLIGHTS = [
+		{ from: NEPAL, to: MADISON, chapter: 1 },
+		{ from: MADISON, to: BOSTON, chapter: 4 },
+		{ from: BOSTON, to: SIOUX_FALLS, chapter: 5 },
+		{ from: SIOUX_FALLS, to: CHICAGO, chapter: 6 }
+	].map(({ from, to, chapter }) => {
+		const start = new Vector3(...from);
+		const end = new Vector3(...to);
+		const height = new Vector3(0, start.distanceTo(end) * 0.38, 0);
+		const curve = new CubicBezierCurve3(
+			start,
+			start.clone().lerp(end, 0.25).add(height),
+			end.clone().lerp(start, 0.25).add(height),
+			end
+		);
+		const thickness = chapter === 1 ? 0.0045 : 0.003;
+		return { chapter, curve, line: new TubeGeometry(curve, RINGS, thickness, SIDES) };
+	});
+	const STOPS = [NEPAL, MADISON, BOSTON, CHICAGO];
+	onDestroy(() => FLIGHTS.forEach(({ line }) => line.dispose()));
 
-	// The line leaves Nepal after the first part of the story, and lands before the last part.
-	const travelled = $derived(Math.min(1, Math.max(0, ($storyProgress - 0.12) / 0.32)));
-	const plane = $derived(curve.getPoint(travelled));
+	/** How much of a flight is done, 0 to 1. */
+	const flown = (chapter: number) => Math.min(1, Math.max(0, $storyProgress - chapter + 1));
+	const plane = $derived.by(() => {
+		const current = FLIGHTS.findLast(({ chapter }) => flown(chapter) > 0) ?? FLIGHTS[0];
+		return current.curve.getPoint(flown(current.chapter));
+	});
 
 	$effect(() => {
-		line.setDrawRange(0, Math.round(travelled * RINGS) * SIDES * 6);
+		for (const { chapter, line } of FLIGHTS) {
+			line.setDrawRange(0, Math.round(flown(chapter) * RINGS) * SIDES * 6);
+		}
 	});
 </script>
 
 {#if $storyProgress > 0.02}
-	<T.Mesh raycast={() => {}} geometry={line}>
-		<T.MeshBasicMaterial color={LINE} toneMapped={false} />
-	</T.Mesh>
-	<T.Mesh raycast={() => {}} position={NEPAL} rotation.y={Math.PI / 2}>
-		<T.CircleGeometry args={[0.02, 32]} />
-		<T.MeshBasicMaterial color={LINE} toneMapped={false} />
-	</T.Mesh>
+	{#each FLIGHTS as { chapter, line } (chapter)}
+		<T.Mesh raycast={() => {}} geometry={line}>
+			<T.MeshBasicMaterial color={LINE} toneMapped={false} />
+		</T.Mesh>
+	{/each}
+	{#each STOPS as position (position)}
+		<T.Mesh raycast={() => {}} {position} rotation.y={Math.PI / 2}>
+			<T.CircleGeometry args={[position === NEPAL ? 0.02 : 0.009, 24]} />
+			<T.MeshBasicMaterial color={LINE} toneMapped={false} />
+		</T.Mesh>
+	{/each}
 	<T.Mesh
 		raycast={() => {}}
 		position={[plane.x + 0.004, plane.y, plane.z]}

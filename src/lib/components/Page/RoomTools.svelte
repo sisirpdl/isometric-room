@@ -4,10 +4,15 @@
 	import { stage } from '$lib/stage.svelte';
 
 	let { onclose }: { onclose: () => void } = $props();
+	const number = new Intl.NumberFormat('en-US');
 	const inRoom = $derived(stage.mode === 'room');
 </script>
 
 <div class="tools">
+	<!-- Counts up while scrolling. The story's cards also say each distance in words. -->
+	{#if stage.miles !== null}
+		<p class="miles" aria-hidden="true"><b>{number.format(stage.miles)}</b> miles</p>
+	{/if}
 	<p class="found" class:shown={eggs.found.size > 0}>
 		{#if eggs.message}{eggs.message}{/if}
 		Found {eggs.found.size} of {eggs.total}
@@ -68,9 +73,25 @@
 			visibility 0.25s;
 	}
 	.shown {
+		z-index: 1;
 		visibility: visible;
 		opacity: 1;
 		transform: none;
+	}
+
+	.miles {
+		padding: 0 1rem;
+		border-radius: 4px;
+		background: var(--snow);
+		color: var(--ink);
+		font-size: 1.25rem;
+		font-weight: 600;
+		line-height: 3rem;
+	}
+	.miles b {
+		font-size: 1.75rem;
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
 	}
 
 	.spoken {
@@ -103,6 +124,15 @@
 			text-align: center;
 			font-size: 0.9375rem;
 			line-height: 1.25;
+		}
+		.miles {
+			position: absolute;
+			left: 50%;
+			font-size: 1rem;
+			transform: translateX(-50%);
+		}
+		.miles b {
+			font-size: 1.5rem;
 		}
 		.tools button.small {
 			justify-content: center;

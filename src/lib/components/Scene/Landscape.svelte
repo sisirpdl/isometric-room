@@ -1,170 +1,197 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { T, useTask, useThrelte } from '@threlte/core';
-	import { Color, PlaneGeometry, ShaderMaterial, Vector2 } from 'three';
+	import {
+		NoColorSpace,
+		PlaneGeometry,
+		ShaderMaterial,
+		SRGBColorSpace,
+		Texture,
+		TextureLoader,
+		Vector2
+	} from 'three';
 	import { prefersReducedMotion } from 'svelte/motion';
-	import { ease, smoothstep, world } from '$lib/world';
+	import type { Place } from '$lib/config/story';
+	import { isSceneLoading } from '$lib/stores/loading';
+	import { ease, world } from '$lib/world';
 
 	/**
-	 * The world outside the room, printed in dots like a woodblock. It is drawn on one
-	 * rectangle behind everything. The Himalayas flatten into the prairie as the story
-	 * travels, and each project dyes the sky in its flag's colour.
+	 * The land outside the room. Every place is a picture made in Blender
+	 * (blender/landscapes.py) with a second small picture that says how near each part
+	 * is, so near ground slides further than far mountains when the room turns.
 	 */
-	type Dye = [sky: string, horizon: string, land: string];
-	const HOME: Dye = ['#0d2650', '#3b74b8', '#163a70'];
-	const PROJECTS: Dye[] = [
-		['#0a2148', '#2a62ad', '#123267'],
-		['#2b3a52', '#8fa3bd', '#3a4b66'],
-		['#3d0f14', '#b8483a', '#5c181c'],
-		['#0b2c1f', '#3c8a5f', '#12442e'],
-		['#4a2c06', '#d99a22', '#6d430b']
+	const pictures = import.meta.glob<string>('../../images/places/*.webp', {
+		eager: true,
+		import: 'default',
+		query: '?url'
+	});
+	const url = (name: string) => pictures[`../../images/places/${name}.webp`];
+	const REST: Place[] = [
+		'clutch',
+		'bitlazarus',
+		'llmhub',
+		'agentpay',
+		'notes',
+		'prairie',
+		'boston',
+		'chicago'
 	];
-	const NEPAL: Dye = ['#10305f', '#7fb0e0', '#1d4a86'];
-	const PRAIRIE: Dye = ['#1d3f63', '#e2a35a', '#5b4a22'];
-	const PRINTED: Dye = ['#16365e', '#d9b98c', '#3f3a34'];
-
-	const { size, dpr } = useThrelte();
-	const dye = (colors: Dye) => colors.map((color) => new Color(color));
-	const palettes = {
-		home: dye(HOME),
-		projects: PROJECTS.map(dye),
-		nepal: dye(NEPAL),
-		prairie: dye(PRAIRIE),
-		printed: dye(PRINTED)
+	const CHANGE_S = 1.1;
+	/** Where the landmark is, from 0 (left) to 1 (right), so tall screens can show it. */
+	const LANDMARK: Partial<Record<Place, number>> = {
+		himalaya: 0.37,
+		prairie: 0.18,
+		boston: 0.21,
+		chicago: 0.34
 	};
-	const goal = dye(HOME);
 
+	interface Picture {
+		color: Texture;
+		near: Texture;
+	}
+	const loader = new TextureLoader();
+	const places: Partial<Record<Place, Picture>> = {};
+	let gone = false;
+
+	async function load(place: Place) {
+		const [color, near] = await Promise.all([
+			loader.loadAsync(url(place)),
+			loader.loadAsync(url(`${place}_near`))
+		]);
+		color.colorSpace = SRGBColorSpace;
+		near.colorSpace = NoColorSpace;
+		if (gone) return [color, near].forEach((texture) => texture.dispose());
+		places[place] = { color, near };
+	}
+
+	// The mountains come first. The others wait until the room itself has arrived.
+	load('himalaya').then(show);
+	const stopWaiting = isSceneLoading.subscribe(async (loading) => {
+		if (loading) return;
+		for (const place of REST) {
+			if (gone) return;
+			await load(place).catch(() => console.warn(`Could not load the picture of ${place}`));
+		}
+	});
+
+	const { size, renderer } = useThrelte();
+	const empty = new Texture();
 	const material = new ShaderMaterial({
 		depthTest: false,
 		depthWrite: false,
 		uniforms: {
-			time: { value: 0 },
-			turn: { value: 0 },
-			terrain: { value: 0 },
-			rise: { value: 0 },
-			resolution: { value: new Vector2(1, 1) },
-			dot: { value: 3 },
-			sky: { value: new Color(HOME[0]) },
-			horizon: { value: new Color(HOME[1]) },
-			land: { value: new Color(HOME[2]) }
+			fromColor: { value: empty },
+			fromNear: { value: empty },
+			toColor: { value: empty },
+			toNear: { value: empty },
+			fromFocus: { value: 0.5 },
+			toFocus: { value: 0.5 },
+			change: { value: 1 },
+			ready: { value: 0 },
+			slide: { value: new Vector2() },
+			screen: { value: 16 / 9 },
+			words: { value: 1 }
 		},
 		vertexShader: /* glsl */ `
+			varying vec2 vUv;
 			void main() {
+				vUv = uv;
 				gl_Position = vec4(position.xy, 1.0, 1.0);
 			}
 		`,
 		fragmentShader: /* glsl */ `
-			uniform float time, turn, terrain, rise, dot;
-			uniform vec2 resolution;
-			uniform vec3 sky, horizon, land;
+			uniform sampler2D fromColor, fromNear, toColor, toNear;
+			uniform float fromFocus, toFocus, change, ready, screen, words;
+			uniform vec2 slide;
+			varying vec2 vUv;
 
-			float hash(float n) { return fract(sin(n * 91.345) * 47453.5453); }
-			float noise(float x) {
-				float i = floor(x), f = fract(x);
-				return mix(hash(i), hash(i + 1.0), f * f * (3.0 - 2.0 * f));
+			// Fills the screen with a 16 by 9 picture, a little larger than needed so it can slide
+			vec2 cover(vec2 uv, float zoom, float focus) {
+				vec2 fit = screen > 16.0 / 9.0 ? vec2(1.0, (16.0 / 9.0) / screen) : vec2(screen / (16.0 / 9.0), 1.0);
+				vec2 area = fit * 0.9 / zoom;
+				// A tall screen sees a narrow slice of the picture, so it looks at the landmark
+				float x = clamp(focus, area.x * 0.5 + 0.05, 0.95 - area.x * 0.5);
+				return vec2(area.x < 0.89 ? x : 0.5, 0.5) + (uv - 0.5) * area;
 			}
-			float ridge(float x) { return 1.0 - abs(noise(x) * 2.0 - 1.0); }
-			float peaks(float x) {
-				return ridge(x) * 0.58 + ridge(x * 2.13 + 7.0) * 0.26
-					+ ridge(x * 4.7 + 3.0) * 0.11 + noise(x * 11.0) * 0.05;
-			}
-			float hills(float x) { return noise(x * 0.5) * 0.7 + noise(x * 1.3 + 5.0) * 0.3; }
-			float cloud(vec2 p) {
-				return noise(p.x + noise(p.y * 3.0) * 2.0) * noise(p.x * 2.7 - p.y * 2.0 + 9.0);
-			}
-			// Ordered 4 by 4 dots, the pattern that turns smooth shades into print
-			float bayer(vec2 p) {
-				vec2 a = floor(mod(p, 4.0));
-				vec2 lo = mod(a, 2.0), hi = floor(a / 2.0);
-				float l = lo.x * 2.0 + lo.y * 3.0 - lo.x * lo.y * 4.0;
-				float h = hi.x * 2.0 + hi.y * 3.0 - hi.x * hi.y * 4.0;
-				return (l * 4.0 + h + 0.5) / 16.0;
+			vec3 look(sampler2D color, sampler2D near, vec2 uv) {
+				float close = texture2D(near, uv + slide * 0.35).r;
+				return texture2D(color, uv + slide * (0.18 + close)).rgb;
 			}
 
 			void main() {
-				vec2 cell = floor(gl_FragCoord.xy / dot);
-				vec2 uv = (cell + 0.5) * dot / resolution;
-				float wide = resolution.x / resolution.y;
-				float print = bayer(cell) - 0.5;
+				// The new place comes from the horizon towards the visitor
+				vec2 uv = cover(vUv, 1.0 + (1.0 - change) * 0.05, toFocus);
+				float close = texture2D(toNear, uv).r;
+				float show = smoothstep(0.0, 0.35, change * 1.35 - close);
+				vec3 color = mix(
+					look(fromColor, fromNear, cover(vUv, 1.0 + change * 0.08, fromFocus)),
+					look(toColor, toNear, uv),
+					show
+				);
+				color = mix(vec3(0.007, 0.03, 0.1), color, ready);
 
-				float glow = smoothstep(1.05, 0.25, uv.y);
-				vec3 color = mix(sky, horizon, pow(glow, 1.8) * 0.85);
-				float drift = cloud(vec2(uv.x * wide * 1.6 + time * 0.015 + turn * 0.3, uv.y * 5.0));
-				color = mix(color, horizon * 1.25, step(0.42, drift + print * 0.3) * 0.28 * step(0.45, uv.y));
-
-				for (int i = 0; i < 5; i++) {
-					float near = float(i) / 4.0;
-					float x = uv.x * wide * mix(1.5, 1.0, near) + float(i) * 13.7 + turn * mix(0.25, 1.1, near);
-					float tall = mix(0.62, 0.34, near) * (1.0 + rise * 0.25);
-					float mountain = mix(0.34, -0.04, near) + peaks(x * mix(1.5, 1.05, near)) * tall * 0.78;
-					float prairie = mix(0.37, 0.06, near) + hills(x * 1.1) * mix(0.035, 0.09, near);
-					float top = mix(mountain, prairie, terrain);
-					float depth = top - uv.y;
-					if (depth < 0.0) continue;
-
-					// Light comes from the left, so slopes facing it catch it
-					float e = 0.012;
-					float slope = peaks((x + e) * mix(1.5, 1.05, near)) - peaks((x - e) * mix(1.5, 1.05, near));
-					float lit = smoothstep(-0.02, 0.05, slope + (noise(x * 22.0 + uv.y * 30.0) - 0.5) * 0.06);
-					vec3 stone = mix(mix(horizon, land, 0.45), land * 0.75, near);
-					float snowline = smoothstep(0.17, 0.0, depth + (noise(x * 16.0) - 0.5) * 0.12) * (1.0 - terrain);
-					vec3 snow = mix(horizon * 1.25, vec3(0.8, 0.88, 0.97), 0.35 * (1.0 - near * 0.7));
-					float shade = snowline * (0.35 + 0.65 * lit) * (1.0 - near * 0.55);
-					vec3 surface = mix(stone * (0.88 + 0.24 * lit), snow, step(0.5, shade + print * 0.75));
-
-					// Grass on the prairie bends in rows of light
-					float gust = noise(x * 6.0 - time * 0.5 + uv.y * 9.0) * noise(uv.y * 60.0 * mix(1.6, 0.7, near));
-					surface = mix(surface, horizon * 0.85, step(0.55, gust + print * 0.35) * terrain * 0.45 * (0.4 + near));
-
-					// Mist gathers in the valleys
-					float mist = smoothstep(0.05, 0.42, depth) * (1.0 - near) * 0.9;
-					color = mix(surface, horizon * 0.95, step(0.5, mist + print * 0.8) * 0.55);
-				}
-
-				// Keep the side with the words calm and dark enough to read
-				float words = wide > 1.0 ? smoothstep(0.52, 0.1, uv.x) : smoothstep(0.55, 0.25, uv.y);
-				color = mix(color, sky * 0.9, words * 0.72);
+				// The opening words sit straight on the picture, so it darkens behind them
+				float side = screen > 1.0 ? smoothstep(0.62, 0.05, vUv.x) : smoothstep(0.62, 0.3, vUv.y);
+				color = mix(color, vec3(0.006, 0.026, 0.085), side * words * 0.8);
 				gl_FragColor = vec4(color, 1.0);
 				#include <colorspace_fragment>
 			}
 		`
 	});
-	const screen = new PlaneGeometry(2, 2);
+	const plane = new PlaneGeometry(2, 2);
 
-	function mixInto(from: Color[], to: Color[], amount: number) {
-		from.forEach((color, index) => color.lerp(to[index], amount));
+	let shown: Place | undefined;
+	function show() {
+		const next = places[world.place];
+		if (!next || shown === world.place) return;
+		const { uniforms } = material;
+		// Uploading a large picture mid-frame would make the scroll stutter once
+		renderer.initTexture(next.color);
+		uniforms.fromColor.value = uniforms.toColor.value;
+		uniforms.fromNear.value = uniforms.toNear.value;
+		uniforms.fromFocus.value = uniforms.toFocus.value;
+		uniforms.toFocus.value = LANDMARK[world.place] ?? 0.5;
+		uniforms.toColor.value = next.color;
+		uniforms.toNear.value = next.near;
+		uniforms.change.value = shown && !prefersReducedMotion.current ? 0 : 1;
+		shown = world.place;
+	}
+
+	const pointer = new Vector2();
+	function lookAround(event: PointerEvent) {
+		if (event.pointerType !== 'mouse') return;
+		pointer.set(event.clientX / window.innerWidth - 0.5, event.clientY / window.innerHeight - 0.5);
 	}
 
 	useTask((delta) => {
-		const { uniforms } = material;
-		if (!prefersReducedMotion.current) uniforms.time.value += delta;
-		uniforms.turn.value = world.turn;
-		uniforms.terrain.value = ease(uniforms.terrain.value, world.terrain, 4, delta);
-		uniforms.rise.value = ease(uniforms.rise.value, world.nepal, 2, delta);
-		uniforms.resolution.value.set($size.width, $size.height).multiplyScalar(dpr.current);
-		uniforms.dot.value = Math.max(2, Math.round(2.5 * dpr.current));
+		const { change, ready, slide, screen, words } = material.uniforms;
+		// One change finishes before the next begins, so scrolling fast never jumps
+		if (change.value >= 1) show();
+		else change.value = Math.min(1, change.value + Math.min(delta, 0.1) / CHANGE_S);
+		if (shown) ready.value = ease(ready.value, 1, 4, delta);
+		words.value = ease(words.value, world.words, 5, delta);
+		screen.value = $size.width / Math.max(1, $size.height);
 
-		goal.forEach((color, index) => color.copy(palettes.home[index]));
-		const left = Math.floor(world.project);
-		const right = Math.min(PROJECTS.length - 1, left + 1);
-		const project = palettes.projects[left].map((color, index) =>
-			color.clone().lerp(palettes.projects[right][index], world.project - left)
-		);
-		mixInto(goal, project, world.projects);
-		mixInto(goal, palettes.nepal, world.story);
-		mixInto(goal, palettes.prairie, smoothstep(0.2, 1, world.terrain));
-		mixInto(goal, palettes.printed, world.pages);
-		mixInto(goal, palettes.nepal, uniforms.rise.value);
-		const amount = 1 - Math.exp(-delta * 5);
-		uniforms.sky.value.lerp(goal[0], amount);
-		uniforms.horizon.value.lerp(goal[1], amount);
-		uniforms.land.value.lerp(goal[2], amount);
+		const still = prefersReducedMotion.current;
+		// The room rests at about -0.5 radians. Turning further than this would show the edge.
+		const turn = Math.max(-1, Math.min(1, (world.turn + 0.5) * 1.4));
+		const x = still ? 0 : turn * 0.03 + pointer.x * 0.012;
+		const y = still ? 0 : -pointer.y * 0.008;
+		slide.value.set(ease(slide.value.x, x, 5, delta), ease(slide.value.y, y, 5, delta));
 	});
 
 	onDestroy(() => {
+		gone = true;
+		stopWaiting();
 		material.dispose();
-		screen.dispose();
+		plane.dispose();
+		Object.values(places).forEach(({ color, near }) => {
+			color.dispose();
+			near.dispose();
+		});
 	});
 </script>
 
-<T.Mesh geometry={screen} {material} renderOrder={-10} frustumCulled={false} raycast={() => {}} />
+<svelte:window onpointermove={lookAround} />
+
+<T.Mesh geometry={plane} {material} renderOrder={-10} frustumCulled={false} raycast={() => {}} />

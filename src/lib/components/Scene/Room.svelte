@@ -6,6 +6,7 @@
 	import { activeHotspot, showAllHotspots } from '$lib/stores/hotspots';
 	import { HOTSPOTS } from '$lib/config/hotspots';
 	import Hotspots from './Hotspots.svelte';
+	import monitorPicture from '$lib/images/monitor.webp';
 	import { ROOM_POSITION, ROOM_TURN } from '$lib/config/room';
 	import { resumePaper } from '$lib/stores/story';
 	import { stage } from '$lib/stage.svelte';
@@ -13,6 +14,10 @@
 	import {
 		Box3,
 		BoxGeometry,
+		DoubleSide,
+		Float32BufferAttribute,
+		SRGBColorSpace,
+		TextureLoader,
 		Vector3,
 		type AnimationAction,
 		type Intersection,
@@ -155,6 +160,27 @@
 		if (userData.hotspot) hotspotObjects[userData.hotspot] = object;
 	}
 
+	/** Puts the picture of sisir's real screen on the monitor. */
+	function showOnScreen(screen: Mesh, scene: Object3D) {
+		scene.updateWorldMatrix(true, true);
+		const toScene = scene.matrixWorld.clone().invert().multiply(screen.matrixWorld);
+		const position = screen.geometry.getAttribute('position');
+		const points = Array.from({ length: position.count }, (_, i) =>
+			new Vector3().fromBufferAttribute(position, i).applyMatrix4(toScene)
+		);
+		const { min, max } = new Box3().setFromPoints(points);
+		// The monitor faces +x, so the picture runs from high z to low z
+		const uv = points.flatMap(({ y, z }) => [
+			(max.z - z) / (max.z - min.z),
+			(y - min.y) / (max.y - min.y)
+		]);
+		screen.geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+		const map = new TextureLoader().load(monitorPicture);
+		map.colorSpace = SRGBColorSpace;
+		map.anisotropy = 8;
+		screen.material = new MeshStandardMaterial({ map, roughness: 1, side: DoubleSide });
+	}
+
 	/** Adds an invisible box around an object that is too thin to click or tap. */
 	function addClickArea(object: Object3D, margin: number) {
 		const area = `${object.name}_area`;
@@ -167,9 +193,7 @@
 			if (!mesh.isMesh) return;
 			mesh.geometry.computeBoundingBox();
 			bounds.union(
-				mesh.geometry
-					.boundingBox!.clone()
-					.applyMatrix4(toObject.clone().multiply(mesh.matrixWorld))
+				mesh.geometry.boundingBox!.clone().applyMatrix4(toObject.clone().multiply(mesh.matrixWorld))
 			);
 		});
 		const scale = object.getWorldScale(new Vector3());
@@ -271,6 +295,9 @@
 				console.warn(`Interactive object not found: ${name}`);
 			}
 		});
+
+		const screen = findObject('screen') as Mesh | undefined;
+		if (screen) showOnScreen(screen, $gltf.scene);
 
 		// The sides of the wall's wooden slats show through the map and the poster as thin
 		// lines when they are seen edge-on. This pushes such steep faces back.
@@ -462,8 +489,7 @@
 				// Determine rotation duration based on object
 				// nataraj and guitar: 500ms (0.5 seconds)
 				// others: 1000ms (1 second)
-				const duration =
-					objectName === 'nataraj' || objectName === 'guitar' ? 500 : 1000;
+				const duration = objectName === 'nataraj' || objectName === 'guitar' ? 500 : 1000;
 
 				const onFinish = () => {
 					targetObject.userData.isRotating = false;

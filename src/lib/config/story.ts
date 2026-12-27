@@ -1,26 +1,68 @@
 /** Words for the one-page story. The full details stay in the pages the room opens. */
 
+/** Landscapes that can stand behind the room. Each is a picture made in Blender. */
+export type Place =
+	| 'himalaya'
+	| 'clutch'
+	| 'bitlazarus'
+	| 'llmhub'
+	| 'agentpay'
+	| 'notes'
+	| 'prairie'
+	| 'boston'
+	| 'chicago';
+
 export interface Project {
 	title: string;
 	summary: string;
 	details: string[];
 	tags: string[];
-	link: string;
+	link: { text: string; href: string };
+	place: Place;
 	/** Cloth colour, in the order prayer flags always hang. */
 	flag: 'blue' | 'white' | 'red' | 'green' | 'yellow';
 }
 
 export const PROJECTS: Project[] = [
 	{
+		title: 'Clutch',
+		summary:
+			'A fitness game where your squad competes on sleep, steps, heart rate and screen time.',
+		details: [
+			'You are scored against your own normal, so anyone can win.',
+			'I am a cofounder, building the iPhone app and the server behind it.'
+		],
+		tags: ['SwiftUI', 'Rust', 'Axum', 'PostgreSQL'],
+		link: { text: 'See Clutch on GitHub', href: 'https://github.com/sisirpdl/clutch' },
+		place: 'clutch',
+		flag: 'blue'
+	},
+	{
 		title: 'BitLazarus',
 		summary: 'Brings dead torrents back to life by paying people to share the files again.',
 		details: [
-			'Built in 36 hours as a marketplace where anyone can put a reward on a lost file.',
-			'The reward is held in escrow over the Lightning Network, and is only paid once the file is proven to be delivered.'
+			'First place at the 2026 MIT Bitcoin Hackathon.',
+			'The reward is only paid once the file is proven to be delivered, so nobody has to trust anybody.'
 		],
-		tags: ['Node.js', 'React', 'LND', 'Three.js'],
-		link: 'https://github.com/CroxxN/bit-lazarus',
-		flag: 'blue'
+		tags: ['Node.js', 'React', 'Lightning Network', 'Three.js'],
+		link: { text: 'See BitLazarus on GitHub', href: 'https://github.com/CroxxN/bit-lazarus' },
+		place: 'bitlazarus',
+		flag: 'white'
+	},
+	{
+		title: 'LLMHub',
+		summary: 'An Android app that runs AI models on the phone itself, so your chats stay private.',
+		details: [
+			'It can answer questions about your own files.',
+			'Two phones can share a model over Wi-Fi, with no internet.'
+		],
+		tags: ['Android', 'llama.cpp', 'Hugging Face', 'RAG'],
+		link: {
+			text: 'Get LLMHub on Google Play',
+			href: 'https://play.google.com/store/apps/details?id=com.llmhub'
+		},
+		place: 'llmhub',
+		flag: 'red'
 	},
 	{
 		title: 'AgentPay',
@@ -29,29 +71,8 @@ export const PROJECTS: Project[] = [
 			'Smart contracts give each agent its own wallet and limit what it is allowed to spend.'
 		],
 		tags: ['Node.js', 'OpenClaw', 'Base', 'Solidity'],
-		link: 'https://github.com/sisirpdl/agentpay',
-		flag: 'white'
-	},
-	{
-		title: 'Kanban Board',
-		summary: 'A task board where many people can move cards at the same moment.',
-		details: [
-			'Changes reach everyone in under 42 ms with 300 simulated users.',
-			'Runs as separate .NET 8 services that talk through RabbitMQ, deployed to Azure.'
-		],
-		tags: ['.NET 8', 'SignalR', 'RabbitMQ', 'Docker', 'Azure'],
-		link: 'https://github.com/sisirpdl/kanbanboard',
-		flag: 'red'
-	},
-	{
-		title: 'Talking Avatar',
-		summary: 'A face you can talk to. It answers out loud, and its lips match the words.',
-		details: [
-			'Built with a team of five. Replies start in under a second, 82% faster than the first version.',
-			'The face moves at 30 frames per second.'
-		],
-		tags: ['LLaMA 2', 'Python', 'Docker', 'Wav2Lip'],
-		link: 'https://github.com/sisirpdl/LlamaAnimate',
+		link: { text: 'See AgentPay on GitHub', href: 'https://github.com/sisirpdl/agentpay' },
+		place: 'agentpay',
 		flag: 'green'
 	},
 	{
@@ -62,7 +83,8 @@ export const PROJECTS: Project[] = [
 			'Notes and past papers sync through Firebase, with instant search for math and physics.'
 		],
 		tags: ['Flutter', 'Firebase', 'Google Play'],
-		link: 'https://github.com/sisirpdl/alevelnotes',
+		link: { text: 'See A-Level Notes on GitHub', href: 'https://github.com/sisirpdl/alevelnotes' },
+		place: 'notes',
 		flag: 'yellow'
 	}
 ];
@@ -71,37 +93,61 @@ export interface Chapter {
 	when: string;
 	title: string;
 	text: string;
+	place: Place;
+	/** Straight-line miles from the place in the chapter before. */
+	miles?: number;
 }
 
 export const CHAPTERS: Chapter[] = [
 	{
 		when: 'Nepal',
 		title: 'Where I was born',
-		text: 'In 2022 I was a Math Olympiad finalist here.'
+		text: 'In 2022 I was a Math Olympiad finalist here.',
+		place: 'himalaya'
 	},
 	{
-		when: '2023',
+		when: '2023, Madison, South Dakota',
 		title: 'Dakota State University',
-		text: 'I came to study computer science and AI. I also joined a research project on keeping electronic voting secure.'
+		text: 'I came to study computer science and AI. I also joined a research project on keeping electronic voting secure.',
+		place: 'prairie',
+		miles: 7479
 	},
 	{
-		when: '2024 to 2025',
+		when: '2024 to 2025, Madison',
 		title: 'Cybersecurity clinic',
-		text: 'I trained small language models that turn plain English into security searches. It saved the analysts more than 8 hours a week.'
+		text: 'I trained small language models that turn plain English into security searches. It saved the analysts more than 8 hours a week.',
+		place: 'prairie'
 	},
 	{
 		when: 'Spring 2026',
 		title: 'Software for schools',
-		text: 'I led six people to replace reading-test spreadsheets with a web app that shows teachers who needs help.'
+		text: 'I led a team of four students to replace reading-test spreadsheets with a web app that shows teachers who needs help.',
+		place: 'prairie'
 	},
 	{
-		when: 'April 2026',
+		when: 'April 2026, Boston',
 		title: 'First place, MIT Bitcoin Hackathon',
-		text: 'A year after winning first place in computer science at FBLA Nationals.'
+		text: 'We built BitLazarus. A year earlier I won first place in computer science at FBLA Nationals.',
+		place: 'boston',
+		miles: 1310
 	},
 	{
-		when: 'Summer 2026',
+		when: 'Summer 2026, Sioux Falls',
 		title: 'Capital Services',
-		text: 'As a software developer intern, I worked on fraud and rewards systems used by 6 banks with more than a million cardholders.'
+		text: 'As a software developer intern, I worked on fraud and rewards systems for card programs with more than a million cardholders.',
+		place: 'prairie',
+		miles: 1294
+	},
+	{
+		when: 'Now, Chicago',
+		title: 'Building Clutch',
+		text: 'I am a cofounder of a fitness game for squads.',
+		place: 'chicago',
+		miles: 476
 	}
 ];
+
+/** Miles travelled by the time each chapter starts. */
+export const MILES = CHAPTERS.map((_, index) =>
+	CHAPTERS.slice(0, index + 1).reduce((total, { miles = 0 }) => total + miles, 0)
+);

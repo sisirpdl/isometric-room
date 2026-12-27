@@ -1,14 +1,19 @@
 <script lang="ts">
 	import { CHAPTERS } from '$lib/config/story';
+
+	const number = new Intl.NumberFormat('en-US');
 </script>
 
 <section class="beside" data-shot="map" id="story" aria-labelledby="story-title">
-	<h2 id="story-title" class="strip">From Nepal to South Dakota</h2>
+	<h2 id="story-title" class="strip">From Nepal to Chicago</h2>
 	{#each CHAPTERS as chapter (chapter.title)}
-		<article>
+		<article data-chapter>
 			<p class="when">{chapter.when}</p>
 			<h3>{chapter.title}</h3>
 			<p>{chapter.text}</p>
+			{#if chapter.miles}
+				<p class="miles">{number.format(chapter.miles)} miles from the last stop</p>
+			{/if}
 		</article>
 	{/each}
 </section>
@@ -24,6 +29,11 @@
 
 	.when {
 		color: var(--flag-red);
+		font-weight: 600;
+	}
+
+	.miles {
+		margin-top: 0.75rem;
 		font-weight: 600;
 	}
 

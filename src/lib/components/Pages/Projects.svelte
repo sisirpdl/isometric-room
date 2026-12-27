@@ -1,14 +1,32 @@
 <script>
 	const projects = [
 		{
+			title: 'Clutch — Gamified Fitness App',
+			bullets: [
+				'Cofounder, building a SwiftUI iOS app, a Rust/Axum REST API, and a background worker for a squad fitness game that scores each user’s sleep, heart rate, steps, and screen time on-device against their own personal baseline',
+				'Designing an idempotent PostgreSQL points ledger that stores points as whole numbers and never counts the same health data twice, even when the app retries a request or two requests arrive at once, verified by integration tests'
+			],
+			link: 'https://github.com/sisirpdl/clutch',
+			tags: ['SwiftUI', 'Rust', 'Axum', 'PostgreSQL']
+		},
+		{
 			title: 'BitLazarus',
 			bullets: [
-				'Developed a decentralized bounty marketplace to incentivize peer-to-peer seeding for dead torrents under a 36-hour constraint',
-				'Built backend escrow in Node.js/Express using Lightning Network hold invoices (HTLCs) and collateral bonds, releasing funds only upon cryptographic proof of file delivery',
-				'Implemented passwordless authentication with BIP-322 wallet signatures and Nostr, integrated with a React and Three.js frontend for browsing and funding bounties'
+				'1st place, MIT Bitcoin Hackathon 2026',
+				'Built the cryptographic proof-of-delivery checks for a decentralized bounty marketplace where users fund rewards to revive dead torrents and peers earn them by reseeding, so payouts never depend on trust',
+				'Developed Node.js/Express escrow with Lightning hold invoices and collateral bonds that pays seeders automatically only after file delivery is cryptographically verified, with no human arbitration'
 			],
 			link: 'https://github.com/CroxxN/bit-lazarus',
 			tags: ['Node.js', 'React', 'LND', 'Three.js', 'Lightning Network']
+		},
+		{
+			title: 'LLMHub — Android LLM Toolkit',
+			bullets: [
+				'Engineered a private Android app that runs quantized LLMs fully on the phone with llama.cpp, with streamed responses, Hugging Face model import, and retrieval over the user’s own PDF, Markdown, and text files',
+				'Implemented encrypted phone-to-phone model sharing over local Wi-Fi with explicit pairing, chunked transfers that resume after interruptions, and a final integrity check, moving multi-GB models with no internet'
+			],
+			link: 'https://play.google.com/store/apps/details?id=com.llmhub',
+			tags: ['Android', 'llama.cpp', 'GGUF', 'Hugging Face', 'RAG']
 		},
 		{
 			title: 'AgentPay (SURGE × OpenClaw)',
@@ -18,26 +36,6 @@
 			],
 			link: 'https://github.com/sisirpdl/agentpay',
 			tags: ['Node.js', 'OpenClaw', 'Base', 'Solidity']
-		},
-		{
-			title: 'Enterprise Kanban Board',
-			bullets: [
-				'Architected a real-time Kanban application as .NET 8 microservices using Clean Architecture, with isolated business logic for unit and integration testing',
-				'Enabled real-time synchronization with SignalR to resolve concurrent drag-and-drop race conditions, maintaining sub-42 ms latency for 300 simulated users',
-				'Decoupled services through RabbitMQ async messaging and deployed Dockerized services to Azure App Service with CI/CD'
-			],
-			link: 'https://github.com/sisirpdl/kanbanboard',
-			tags: ['.NET 8', 'SignalR', 'RabbitMQ', 'Docker', 'Azure']
-		},
-		{
-			title: 'LLM-powered Conversational Avatar',
-			bullets: [
-				'Collaborated within a 5-person Agile team to build an interactive virtual avatar that uses LLM-generated speech to drive accurate lip-sync and expressive facial movements, completing 28 user stories',
-				'Reduced latency by 82% under 1000 ms by assembling a concurrent inference pipeline, merging LLaMA2, Wav2Lip, and Text-To-Speech in a docker environment',
-				'Optimized system performance and Wav2Lip inference by implementing concurrent processing techniques (intelligent audio buffer), maximizing throughput to achieve 30 frames per second (FPS) processing speed'
-			],
-			link: 'https://github.com/sisirpdl/LlamaAnimate',
-			tags: ['LLaMA 2', 'Python', 'Docker', 'Wav2Lip']
 		},
 		{
 			title: 'Android Mobile App — A-Level Notes',

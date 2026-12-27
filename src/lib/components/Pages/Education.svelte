@@ -4,7 +4,7 @@
 			degree: 'BS in Computer Science — AI Specialization',
 			institution: 'Dakota State University',
 			period: 'Dec 2026',
-			gpa: '3.80',
+			gpa: '3.85',
 			focus: [
 				'Algorithms & Optimization',
 				'Database Management Systems',

@@ -11,6 +11,7 @@
 	import { DRAG_LIMITS, NEPAL_VIEW, OPENING, PAGE_SHOTS, ROOM, type Shot } from '$lib/config/shots';
 	import { ROOM_POSITION, ROOM_TURN } from '$lib/config/room';
 	import { NARROW_SCREEN } from '$lib/config/screen';
+	import { CHAPTERS, MILES, PROJECTS } from '$lib/config/story';
 	import { smoothstep, world } from '$lib/world';
 
 	const OPENING_KEY = 'opening-seen';
@@ -182,7 +183,7 @@
 	});
 
 	/** Tells the rest of the scene where the visitor is on the page. */
-	function describe({ from, travel, read, project }: ScrollPosition) {
+	function describe({ from, travel, project, chapter }: ScrollPosition) {
 		const onPage = stage.mode === 'page' && !stage.nepal;
 		/** Grows as the camera arrives at a stop, and shrinks as it leaves. */
 		const at = (name: ShotName) => {
@@ -194,10 +195,21 @@
 		world.projects = onPage ? at('monitor') : 0;
 		stage.building = world.projects > 0.4;
 		world.pages = onPage ? at('printer') : 0;
-		world.story = at('map');
-		world.nepal = Number(stage.nepal);
-		world.terrain = stage.nepal ? 0 : smoothstep(0.12, 0.5, read.map);
-		world.snow = stage.nepal ? 1 : world.story * (1 - smoothstep(0.08, 0.3, read.map));
+		world.words = onPage || stage.mode === 'opening' ? at('home') : 0;
+
+		// The land changes halfway between two stops, and halfway between two cards
+		const stop = SHOTS[travel < 0.5 ? from : from + 1];
+		world.place = 'himalaya';
+		if (!stage.nepal && stop === 'monitor') world.place = PROJECTS[Math.round(project)].place;
+		if (!stage.nepal && stop === 'map') world.place = CHAPTERS[Math.round(chapter)].place;
+		if (!stage.nepal && stop === 'printer') world.place = 'chicago';
+		world.snow = stage.nepal || (stop === 'map' && world.place === 'himalaya') ? 1 : 0;
+
+		const before = Math.floor(chapter);
+		const after = Math.min(before + 1, MILES.length - 1);
+		const miles =
+			MILES[before] + (MILES[after] - MILES[before]) * smoothstep(0, 1, chapter - before);
+		stage.miles = onPage && stop === 'map' ? Math.round(miles) : null;
 	}
 
 	let lastMode = stage.mode;
@@ -237,7 +249,7 @@
 
 		const scroll = track.update(step, prefersReducedMotion.current);
 		describe(scroll);
-		storyProgress.set(scroll.read.map);
+		storyProgress.set(scroll.chapter);
 		resumePaper.set(stage.mode === 'room' ? 0 : scroll.read.printer);
 
 		if (stage.mode === 'opening') {

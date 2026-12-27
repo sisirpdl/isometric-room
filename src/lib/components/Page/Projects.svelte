@@ -3,29 +3,52 @@
 </script>
 
 <!-- One project for each prayer flag cloth, hung in the order the flags always follow. -->
-<section class="beside" data-shot="monitor" id="projects" aria-labelledby="projects-title">
+<section class="beside projects" data-shot="monitor" id="projects" aria-labelledby="projects-title">
 	<h2 id="projects-title" class="strip">Things I've built</h2>
 	{#each PROJECTS as project (project.title)}
-		<article class={project.flag} data-project>
-			<h3>{project.title}</h3>
-			<p class="summary">{project.summary}</p>
-			{#each project.details as detail (detail)}
-				<p>{detail}</p>
-			{/each}
-			<ul aria-label="Made with">
-				{#each project.tags as tag (tag)}
-					<li>{tag}</li>
+		<div class="project" data-project>
+			<!-- The 3D pieces build this project's scene here, between the cards -->
+			<div class="scene" data-scene aria-hidden="true"></div>
+			<article class={project.flag}>
+				<h3>{project.title}</h3>
+				<p class="summary">{project.summary}</p>
+				{#each project.details as detail (detail)}
+					<p>{detail}</p>
 				{/each}
-			</ul>
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external link -->
-			<a href={project.link} target="_blank" rel="noopener noreferrer">
-				See {project.title} on GitHub
-			</a>
-		</article>
+				<ul aria-label="Made with">
+					{#each project.tags as tag (tag)}
+						<li>{tag}</li>
+					{/each}
+				</ul>
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external link -->
+				<a href={project.link.href} target="_blank" rel="noopener noreferrer">{project.link.text}</a
+				>
+			</article>
+		</div>
 	{/each}
 </section>
 
 <style>
+	section.projects {
+		gap: 9svh;
+	}
+	.project {
+		width: 100%;
+	}
+	.scene {
+		height: 32svh;
+		margin-bottom: 4svh;
+	}
+	@media (max-width: 767px) {
+		section.projects {
+			gap: 22svh;
+		}
+		.scene {
+			height: 26svh;
+			margin-bottom: 2svh;
+		}
+	}
+
 	article {
 		padding: 2rem clamp(1.5rem, 2.5vw, 2.5rem);
 	}

@@ -10,6 +10,7 @@
 		InstancedMesh,
 		Matrix4,
 		MeshBasicMaterial,
+		OrthographicCamera,
 		Quaternion,
 		Vector3
 	} from 'three';
@@ -19,13 +20,16 @@
 
 	/**
 	 * A hundred small pieces that fly out of the monitor and build a scene for each
-	 * project: files, coins, sticky notes, a face and a pile of paper. The same pieces
-	 * rebuild themselves every time. At the end they are pages from the printer.
+	 * project in the space above its card: a beating heart, files, two phones, coins and
+	 * a pile of paper. The same pieces rebuild themselves every time. At the end they
+	 * are pages from the printer.
 	 */
 	const COUNT = 100;
 	const PIECE = 0.12;
-	/** How far to the right of the room's middle the scenes stand. */
-	const SIDE = 1.2;
+	/** How much space a scene needs on each axis, in the units its pieces are placed in. */
+	const SCENE_SIZE = 2.2;
+	/** Distance from the camera, so the scenes are always in front of the room. */
+	const IN_FRONT = 2;
 
 	/** Where one piece wants to be. x and y are on a plane that faces the visitor. */
 	interface Place {
@@ -111,75 +115,104 @@
 		});
 	}
 
-	const STICKY = ['#f8bd22', '#f7f8fa', '#7db7ff', '#7fd3a0'];
-	/** Kanban Board: cards hop to the next free column, many at once. */
-	function notes(i: number, time: number) {
-		if (i < 4) {
+	const HEART = [
+		'.hh....hh.',
+		'hhhh..hhhh',
+		'hhhhhhhhhh',
+		'hhhhhhhhhh',
+		'.hhhhhhhh.',
+		'..hhhhhh..',
+		'...hhhh...',
+		'....hh....'
+	].flatMap((line, row) =>
+		[...line].flatMap((kind, column) => (kind === 'h' ? [{ row, column }] : []))
+	);
+	/** Clutch: a beating heart, with its heartbeat running underneath. */
+	function heart(i: number, time: number) {
+		const beat = (time * 1.15) % 1;
+		const thump =
+			Math.exp(-(((beat - 0.1) / 0.07) ** 2)) + 0.6 * Math.exp(-(((beat - 0.32) / 0.08) ** 2));
+		const cell = HEART[i];
+		if (cell) {
+			const grow = 1 + thump * 0.1;
 			return set({
-				x: (i - 1.5) * 0.45,
-				y: 0.84,
-				width: 3.3,
-				height: 0.3,
-				color: '#ffffff'
+				x: (cell.column - 4.5) * 0.14 * grow,
+				y: (0.25 + (3.5 - cell.row) * 0.14) * grow,
+				z: thump * 0.15,
+				width: 1.05 * grow,
+				height: 1.05 * grow,
+				color: cell.row < 2 && cell.column < 4 ? '#f1ff9a' : '#d2f52c'
 			});
 		}
-		const card = i - 4;
-		if (card >= 21) return hide();
-		const row = Math.floor(card / 3);
-		const beat = time * 0.45 + row * 0.37;
-		const column = ((card % 3) + Math.floor(beat)) % 4;
-		const hop = Math.sin(Math.min(1, (beat % 1) * 2.5) * Math.PI);
+		const along = (i - HEART.length) / (COUNT - HEART.length);
+		const wave = (along * 2 - time * 1.15 + 100) % 1;
+		const spike =
+			Math.exp(-(((wave - 0.5) / 0.045) ** 2)) - 0.35 * Math.exp(-(((wave - 0.6) / 0.05) ** 2));
 		set({
-			x: (column - 1.5) * 0.45,
-			y: 0.62 - row * 0.235,
-			z: 0.05 + hop * 0.25,
-			width: 3.1,
-			height: 1.55,
-			spin: hop * 0.12,
-			color: STICKY[card % STICKY.length]
+			x: (along - 0.5) * 2.1,
+			y: -0.78 + spike * 0.34,
+			width: 0.42,
+			height: 0.42 + Math.abs(spike) * 0.6,
+			color: spike > 0.3 ? '#ffffff' : '#7db7ff'
 		});
 	}
 
-	// h hair, s skin, w white of the eye, p pupil, m mouth
-	const FACE = [
-		'.hhhhhhhh.',
-		'hhhhhhhhhh',
-		'hhssssssh.',
-		'hsssssssss',
-		'sswpsswpss',
-		'ssssssssss',
-		'ssssnnssss',
-		'.ssmmmmss.',
-		'.ssmmmmss.',
-		'..ssssss..'
-	];
-	const PAINT: Record<string, string> = {
-		h: '#241a17',
-		s: '#d79a6b',
-		n: '#bd7f52',
-		w: '#ffffff',
-		p: '#16233a'
-	};
-	/** Talking Avatar: a face that blinks, and a mouth that moves while it talks. */
-	function face(i: number, time: number) {
-		const column = i % 10;
-		const row = Math.floor(i / 10);
-		const kind = FACE[row][column];
-		if (kind === '.') return hide();
-		const talking = Math.sin(time * 1.1) > -0.5;
-		const open = talking ? Math.abs(Math.sin(time * 7) * Math.sin(time * 3.1 + 1)) : 0;
-		const blink = time % 3.4 < 0.16;
-		let color = PAINT[kind];
-		if ((kind === 'w' || kind === 'p') && blink) color = PAINT.s;
-		if (kind === 'm') color = row === 7 ? '#a8443c' : open > 0.35 ? '#4d1512' : '#a8443c';
-		const drop = row >= 8 ? open * 0.09 : 0;
+	/** LLMHub: one phone sends its model to the other, piece by piece, with no internet. */
+	function phones(i: number, time: number) {
+		const EDGE = 26;
+		const LINES = 8;
+		const step = time * 0.22;
+		const sent = (step % 1) * 1.25;
+		if (i < EDGE * 2) {
+			const right = i >= EDGE;
+			const k = i % EDGE;
+			// Down both sides, then along the top and the bottom
+			const [x, y] =
+				k < 18 ? [k < 9 ? -2.5 : 2.5, (k % 9) - 4] : [((k - 18) % 4) - 1.5, k < 22 ? 4.5 : -4.5];
+			return set({
+				x: (right ? 0.64 : -0.64) + x * 0.125,
+				y: y * 0.16,
+				width: k < 18 ? 0.5 : 1.15,
+				height: k < 18 ? 1.4 : 0.5,
+				color: '#fff4e6'
+			});
+		}
+		const k = i - EDGE * 2;
+		if (k < LINES * 2) {
+			const right = k >= LINES;
+			const line = k % LINES;
+			const full = right ? Math.min(1, Math.max(0, sent * LINES - line)) : 1;
+			const width = (2.6 + random(line, 3) * 1.2) * full;
+			return set({
+				x: (right ? 0.64 : -0.64) - 0.23 + width * 0.06,
+				y: (3.5 - line) * 0.15,
+				width,
+				height: full * 0.55,
+				color: line % 4 === 0 ? '#f6b71e' : '#ff9b85'
+			});
+		}
+		if (k === 32 || k === 33) {
+			// The dark body of each phone, behind everything else
+			return set({
+				x: k === 32 ? -0.64 : 0.64,
+				z: -0.05,
+				width: 5,
+				height: 11.6,
+				color: '#1d1016'
+			});
+		}
+		if (k > 33) return hide();
+		const along = (time * 0.55 + (k - 16) / 16) % 1;
+		const size = sent < 1.05 ? Math.min(1, Math.sin(along * Math.PI) * 5) * 0.75 : 0;
 		set({
-			x: (column - 4.5) * 0.14,
-			y: (4.5 - row) * 0.14 - drop + Math.sin(time * 1.3) * 0.02,
-			z: Math.cos((column - 4.5) / 3.6) * 0.18,
-			width: 1.12,
-			height: 1.12,
-			color
+			x: -0.34 + along * 0.68,
+			y: Math.sin(along * Math.PI) * 0.12 + (random(k) - 0.5) * 0.5,
+			z: 0.2,
+			width: size,
+			height: size,
+			flip: time * 2 + k,
+			color: '#f6b71e',
+			jump: along < 0.03
 		});
 	}
 
@@ -211,7 +244,7 @@
 		});
 	}
 
-	const SCENES = [files, coins, notes, face, papers];
+	const SCENES = [heart, files, phones, coins, papers];
 
 	/** The end: pages stream out of the printer and sail off. */
 	function pages(i: number, time: number, from: Vector3) {
@@ -237,7 +270,7 @@
 	const monitor = toWorld(-1.33, 0.91, -0.95);
 	const printer = toWorld(-1.05, 0.2, -0.35);
 
-	const { camera } = useThrelte();
+	const { camera, size } = useThrelte();
 	const group = new Group();
 
 	const box = new BoxGeometry(PIECE, PIECE, 0.014);
@@ -274,6 +307,49 @@
 	const inverse = new Quaternion();
 	let time = 0;
 
+	let spots: HTMLElement[] = [];
+	let spot: number | undefined;
+	const previous = new Matrix4();
+	const toSpot = new Matrix4();
+	const right = new Vector3();
+	const up = new Vector3();
+	const forward = new Vector3();
+
+	/** Puts the group on the empty space above a project's card, or in the room for the printer. */
+	function placeGroup(next: number | undefined) {
+		previous.compose(group.position, group.quaternion, group.scale);
+		const oldScale = group.scale.x;
+		const view = $camera as OrthographicCamera;
+		group.quaternion.copy(view.quaternion);
+		if (spots.length === 0) spots = [...document.querySelectorAll<HTMLElement>('[data-scene]')];
+		const space = next === undefined ? undefined : spots[next];
+		if (space) {
+			const { left, top, width, height } = space.getBoundingClientRect();
+			const pixel = (view.right - view.left) / view.zoom / $size.width;
+			view.matrixWorld.extractBasis(right, up, forward);
+			group.position
+				.copy(view.position)
+				.addScaledVector(right, (left + width / 2 - $size.width / 2) * pixel)
+				.addScaledVector(up, ($size.height / 2 - top - height / 2) * pixel)
+				.addScaledVector(forward, -IN_FRONT);
+			group.scale.setScalar((Math.min(width, height) * pixel) / SCENE_SIZE);
+		} else {
+			group.position.copy(middle);
+			group.scale.setScalar(1);
+		}
+		if (spot === next) return;
+		spot = next;
+		// The pieces stay where they were on the screen, and fly to the new spot from there
+		group.updateMatrixWorld();
+		toSpot.copy(group.matrixWorld).invert().multiply(previous);
+		const resize = oldScale / group.scale.x;
+		for (const piece of pieces) {
+			piece.position.applyMatrix4(toSpot);
+			piece.width *= resize;
+			piece.height *= resize;
+		}
+	}
+
 	useTask((delta) => {
 		const step = Math.min(delta, 0.1);
 		const still = prefersReducedMotion.current;
@@ -283,15 +359,15 @@
 		mesh.visible = strength > 0.01 || pieces[0].width > 0.01;
 		if (!mesh.visible) return;
 
-		// Always to the right of the monitor, wherever the camera is
-		group.quaternion.copy($camera.quaternion);
+		const index = Math.round(world.project);
+		placeGroup(printing ? undefined : index);
 		inverse.copy(group.quaternion).invert();
-		group.position.set(SIDE, 0, 0).applyQuaternion(group.quaternion).add(middle);
 		origin
 			.copy(printing ? printer : monitor)
 			.sub(group.position)
-			.applyQuaternion(inverse);
-		const scene = SCENES[Math.round(world.project)];
+			.applyQuaternion(inverse)
+			.divideScalar(group.scale.x);
+		const scene = SCENES[index];
 
 		pieces.forEach((piece, i) => {
 			// Without motion, show one clear moment of each scene
