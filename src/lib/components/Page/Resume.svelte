@@ -3,12 +3,12 @@
 </script>
 
 <section data-shot="printer" aria-labelledby="resume-title">
-	<div class="sheet" id="resume">
+	<div class="sheet words-on-land" id="resume">
 		<h2 id="resume-title">Take my resume with you</h2>
 		<div class="actions">
 			<button type="button" class="button primary" onclick={printResume}>Print</button>
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- a file, not a page -->
-			<a class="button" href={RESUME_URL} download="Shishir-Poudel-resume.pdf">Download</a>
+			<a class="button light" href={RESUME_URL} download="Shishir-Poudel-resume.pdf">Download</a>
 		</div>
 		<p class="contact">
 			<a href="mailto:shishirpoudel.edu@gmail.com">Email me</a>
@@ -26,13 +26,9 @@
 		padding: 0 clamp(1.5rem, 6vw, 7rem) 30svh;
 	}
 
-	/* A sheet of paper, like the one in the printer */
 	.sheet {
 		scroll-margin-top: 30svh;
 		width: min(27rem, 100%);
-		padding: clamp(1.75rem, 3vw, 2.75rem);
-		background: var(--snow);
-		color: var(--ink);
 	}
 
 	h2 {
@@ -51,6 +47,10 @@
 
 	p {
 		font-size: 1.125rem;
+	}
+	.actions .light.button {
+		background: var(--snow);
+		color: var(--ink);
 	}
 	.contact {
 		display: flex;

@@ -1,7 +1,7 @@
 /** Words for the one-page story. The full details stay in the pages the room opens. */
 
 /** Landscapes that can stand behind the room. Each is a picture made in Blender. */
-export type Place = 'himalaya' | 'clouds' | 'nepal' | 'prairie' | 'chicago';
+export type Place = 'himalaya' | 'nepal' | 'prairie' | 'chicago';
 
 export interface Project {
 	title: string;
@@ -9,8 +9,6 @@ export interface Project {
 	details: string[];
 	tags: string[];
 	link: { text: string; href: string };
-	/** Cloth colour, in the order prayer flags always hang. */
-	flag: 'blue' | 'white' | 'red' | 'green' | 'yellow';
 }
 
 export const PROJECTS: Project[] = [
@@ -23,8 +21,7 @@ export const PROJECTS: Project[] = [
 			'I am a cofounder, building the iPhone app and the server behind it.'
 		],
 		tags: ['SwiftUI', 'Rust', 'Axum', 'PostgreSQL'],
-		link: { text: 'See Clutch on GitHub', href: 'https://github.com/sisirpdl/clutch' },
-		flag: 'blue'
+		link: { text: 'See Clutch on GitHub', href: 'https://github.com/sisirpdl/clutch' }
 	},
 	{
 		title: 'BitLazarus',
@@ -34,8 +31,7 @@ export const PROJECTS: Project[] = [
 			'The reward is only paid once the file is proven to be delivered, so nobody has to trust anybody.'
 		],
 		tags: ['Node.js', 'React', 'Lightning Network', 'Three.js'],
-		link: { text: 'See BitLazarus on GitHub', href: 'https://github.com/CroxxN/bit-lazarus' },
-		flag: 'white'
+		link: { text: 'See BitLazarus on GitHub', href: 'https://github.com/CroxxN/bit-lazarus' }
 	},
 	{
 		title: 'LLMHub',
@@ -48,8 +44,7 @@ export const PROJECTS: Project[] = [
 		link: {
 			text: 'Get LLMHub on Google Play',
 			href: 'https://play.google.com/store/apps/details?id=com.llmhub'
-		},
-		flag: 'red'
+		}
 	},
 	{
 		title: 'AgentPay',
@@ -58,8 +53,7 @@ export const PROJECTS: Project[] = [
 			'Smart contracts give each agent its own wallet and limit what it is allowed to spend.'
 		],
 		tags: ['Node.js', 'OpenClaw', 'Base', 'Solidity'],
-		link: { text: 'See AgentPay on GitHub', href: 'https://github.com/sisirpdl/agentpay' },
-		flag: 'green'
+		link: { text: 'See AgentPay on GitHub', href: 'https://github.com/sisirpdl/agentpay' }
 	},
 	{
 		title: 'A-Level Notes',
@@ -69,8 +63,7 @@ export const PROJECTS: Project[] = [
 			'Notes and past papers sync through Firebase, with instant search for math and physics.'
 		],
 		tags: ['Flutter', 'Firebase', 'Google Play'],
-		link: { text: 'See A-Level Notes on GitHub', href: 'https://github.com/sisirpdl/alevelnotes' },
-		flag: 'yellow'
+		link: { text: 'See A-Level Notes on GitHub', href: 'https://github.com/sisirpdl/alevelnotes' }
 	}
 ];
 

@@ -61,10 +61,10 @@ export const ROOM: Shot = {
  */
 const HOME: Shot = {
 	...ROOM,
-	wide: [0.17, 0.02],
-	narrow: [0, 0.17],
-	wideArea: [0.6, 0.86],
-	narrowArea: [0.86, 0.56]
+	wide: [0.2, 0],
+	narrow: [0, 0.19],
+	wideArea: [0.5, 0.65],
+	narrowArea: [0.74, 0.48]
 };
 const turnTo = (turn: number, tilt: number): Shot => ({ ...HOME, turn, tilt });
 

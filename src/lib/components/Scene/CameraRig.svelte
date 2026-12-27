@@ -194,13 +194,13 @@
 		world.project = project;
 		world.projects = onPage ? at('monitor') : 0;
 		stage.building = world.projects > 0.4;
-		world.pages = onPage ? at('printer') : 0;
 		world.words = onPage || stage.mode === 'opening' ? at('home') : 0;
+		world.reading = onPage ? 1 - at('home') : 0;
 
 		// The land changes halfway between two stops, and halfway between two cards
 		const stop = SHOTS[travel < 0.5 ? from : from + 1];
 		world.place = 'himalaya';
-		if (!stage.nepal && stop === 'monitor') world.place = 'clouds';
+		if (!stage.nepal && stop === 'monitor') world.place = 'nepal';
 		if (!stage.nepal && stop === 'map') world.place = CHAPTERS[Math.round(chapter)].place;
 		if (!stage.nepal && stop === 'printer') world.place = 'chicago';
 		world.snow = stage.nepal ? 1 : 0;

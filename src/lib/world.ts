@@ -9,11 +9,12 @@ export const world = {
 	place: 'himalaya' as Place,
 	/** The page's opening words are on screen, straight on top of the landscape. */
 	words: 1,
+	/** The projects, story or resume are on screen, straight on top of the landscape. */
+	reading: 0,
 	/** Which project is in front of the visitor. 1.5 is halfway from the second to the third. */
 	project: 0,
-	/** How much the project pieces, and the printed pages, are out in the room, 0 to 1. */
+	/** How much the project pieces are out in the room, 0 to 1. */
 	projects: 0,
-	pages: 0,
 	/** Snow falling in the room, 0 to 1. */
 	snow: 0,
 	/** How far the camera has turned, in radians. Moves the landscape behind the room. */

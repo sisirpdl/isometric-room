@@ -272,11 +272,33 @@
 		}
 	}
 
-	/* Headings sit on a strip of sky, so they read over any part of the room */
+	/* Words sit straight on the landscape, which darkens behind them */
+	.site :global(.words-on-land) {
+		position: relative;
+		text-shadow:
+			0 0 2px rgb(7 21 42 / 0.9),
+			0 1px 12px rgb(7 21 42 / 0.8);
+	}
+	.site :global(.words-on-land .button) {
+		text-shadow: none;
+	}
+	@media (max-width: 767px) {
+		/* On phones they also pass over the room, so they bring a soft shade with them */
+		.site :global(.words-on-land)::before {
+			content: '';
+			position: absolute;
+			z-index: -1;
+			inset: -3.5rem -1.5rem;
+			background: linear-gradient(
+				transparent,
+				rgb(7 21 42 / 0.88) 3.5rem,
+				rgb(7 21 42 / 0.88) calc(100% - 3.5rem),
+				transparent
+			);
+		}
+	}
+
 	.site :global(.strip) {
-		width: fit-content;
-		padding: 0.15em 0.45em 0.05em;
-		background: var(--sky-deep);
 		font-family: var(--font-display);
 		text-wrap: balance;
 	}

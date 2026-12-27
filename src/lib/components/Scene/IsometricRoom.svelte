@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Canvas, T } from '@threlte/core';
 	import { Suspense } from '@threlte/extras';
+	import Birds from './Birds.svelte';
 	import CameraRig from './CameraRig.svelte';
 	import Floating from './Floating.svelte';
 	import Landscape from './Landscape.svelte';
@@ -8,7 +9,6 @@
 	import Pieces from './Pieces.svelte';
 	import Poster from './Poster.svelte';
 	import PrayerFlags from './PrayerFlags.svelte';
-	import Rock from './Rock.svelte';
 	import Room from './Room.svelte';
 	import Snow from './Snow.svelte';
 	import StoryRoute from './StoryRoute.svelte';
@@ -34,6 +34,7 @@
 	<CameraRig bind:this={rig} />
 	<Lights />
 	<Landscape />
+	<Birds />
 	<Pieces />
 
 	<Floating>
@@ -48,7 +49,6 @@
 			/>
 			<StoryRoute />
 			<Snow />
-			<Rock />
 			{#if eggs.complete}
 				<!-- The reward for finding everything: flags across the whole room -->
 				<PrayerFlags

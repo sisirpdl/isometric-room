@@ -2,14 +2,13 @@
 	import { PROJECTS } from '$lib/config/story';
 </script>
 
-<!-- One project for each prayer flag cloth, hung in the order the flags always follow. -->
 <section class="beside projects" data-shot="monitor" id="projects" aria-labelledby="projects-title">
-	<h2 id="projects-title" class="strip">Things I've built</h2>
+	<h2 id="projects-title" class="strip words-on-land">Things I've built</h2>
 	{#each PROJECTS as project (project.title)}
 		<div class="project" data-project>
-			<!-- The 3D pieces build this project's scene here, between the cards -->
+			<!-- The 3D pieces build this project's scene here, above the words -->
 			<div class="scene" data-scene aria-hidden="true"></div>
-			<article class={project.flag}>
+			<article class="words-on-land">
 				<h3>{project.title}</h3>
 				<p class="summary">{project.summary}</p>
 				{#each project.details as detail (detail)}
@@ -29,6 +28,12 @@
 </section>
 
 <style>
+	/* The display z looks like a 3, so BitLazarus gets its z from the body font */
+	@font-face {
+		font-family: 'Plain z';
+		src: url('@fontsource/mukta/files/mukta-latin-600-normal.woff2') format('woff2');
+		unicode-range: U+7A;
+	}
 	section.projects {
 		gap: 9svh;
 	}
@@ -49,16 +54,10 @@
 		}
 	}
 
-	article {
-		padding: 2rem clamp(1.5rem, 2.5vw, 2.5rem);
-	}
-
 	h3 {
-		/* The display letters make the z in BitLazarus hard to read */
-		font-size: clamp(2.25rem, 3.6vw, 3.5rem);
-		font-weight: 800;
-		letter-spacing: -0.025em;
-		line-height: 1;
+		font-family: 'Plain z', var(--font-display);
+		font-size: clamp(2.25rem, 3.4vw, 3.25rem);
+		line-height: 1.05;
 	}
 
 	p {
@@ -94,24 +93,6 @@
 	a:focus-visible {
 		outline: 3px solid currentColor;
 		outline-offset: 4px;
-	}
-
-	.blue {
-		background: var(--flag-blue);
-	}
-	.white {
-		background: var(--flag-white);
-		color: var(--ink);
-	}
-	.red {
-		background: var(--flag-red);
-	}
-	.green {
-		background: var(--flag-green);
-	}
-	.yellow {
-		background: var(--flag-yellow);
-		color: var(--ink);
 	}
 
 	@media (hover: hover) and (pointer: fine) {

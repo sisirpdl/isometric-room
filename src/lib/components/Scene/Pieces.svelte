@@ -20,9 +20,8 @@
 
 	/**
 	 * A hundred small pieces that fly out of the monitor and build a scene for each
-	 * project in the space above its card: a beating heart, files, two phones, coins and
-	 * a pile of paper. The same pieces rebuild themselves every time. At the end they
-	 * are pages from the printer.
+	 * project in the space above its words: a beating heart, files, two phones, coins and
+	 * a pile of paper. The same pieces rebuild themselves every time.
 	 */
 	const COUNT = 100;
 	const PIECE = 0.12;
@@ -246,29 +245,9 @@
 
 	const SCENES = [heart, files, phones, coins, papers];
 
-	/** The end: pages stream out of the printer and sail off. */
-	function pages(i: number, time: number, from: Vector3) {
-		if (i % 7) return hide();
-		const along = (i / COUNT + time * 0.06) % 1;
-		const size = Math.min(1, along * 8) * Math.min(1, (1 - along) * 5);
-		set({
-			x: from.x + along * 1.5 + Math.sin(along * 9 + i) * 0.24,
-			y: from.y + along * 2.2 - Math.sin(along * Math.PI) * 0.25,
-			z: from.z + 0.2 + along * 0.6,
-			width: 1.7 * size,
-			height: 2.2 * size,
-			spin: Math.sin(along * 7 + i) * 0.7,
-			flip: Math.sin(along * 11 + i) * 0.7,
-			color: i % 21 ? '#ffffff' : '#f6b71e',
-			jump: along < 0.012
-		});
-	}
-
 	const toWorld = (x: number, y: number, z: number) =>
 		new Vector3(x, y, z).applyAxisAngle(new Vector3(0, 1, 0), ROOM_TURN).add(ROOM_POSITION);
-	const middle = toWorld(0.55, 1.2, 0.35);
 	const monitor = toWorld(-1.33, 0.91, -0.95);
-	const printer = toWorld(-1.05, 0.2, -0.35);
 
 	const { camera, size } = useThrelte();
 	const group = new Group();
@@ -315,14 +294,14 @@
 	const up = new Vector3();
 	const forward = new Vector3();
 
-	/** Puts the group on the empty space above a project's card, or in the room for the printer. */
-	function placeGroup(next: number | undefined) {
+	/** Puts the group on the empty space above a project's words. */
+	function placeGroup(next: number) {
 		previous.compose(group.position, group.quaternion, group.scale);
 		const oldScale = group.scale.x;
 		const view = $camera as OrthographicCamera;
 		group.quaternion.copy(view.quaternion);
 		if (spots.length === 0) spots = [...document.querySelectorAll<HTMLElement>('[data-scene]')];
-		const space = next === undefined ? undefined : spots[next];
+		const space = spots[next];
 		if (space) {
 			const { left, top, width, height } = space.getBoundingClientRect();
 			const pixel = (view.right - view.left) / view.zoom / $size.width;
@@ -333,9 +312,6 @@
 				.addScaledVector(up, ($size.height / 2 - top - height / 2) * pixel)
 				.addScaledVector(forward, -IN_FRONT);
 			group.scale.setScalar((Math.min(width, height) * pixel) / SCENE_SIZE);
-		} else {
-			group.position.copy(middle);
-			group.scale.setScalar(1);
 		}
 		if (spot === next) return;
 		spot = next;
@@ -354,25 +330,19 @@
 		const step = Math.min(delta, 0.1);
 		const still = prefersReducedMotion.current;
 		time += still ? 0 : step;
-		const printing = world.pages > 0.02;
-		const strength = printing ? world.pages : world.projects;
+		const strength = world.projects;
 		mesh.visible = strength > 0.01 || pieces[0].width > 0.01;
 		if (!mesh.visible) return;
 
 		const index = Math.round(world.project);
-		placeGroup(printing ? undefined : index);
+		placeGroup(index);
 		inverse.copy(group.quaternion).invert();
-		origin
-			.copy(printing ? printer : monitor)
-			.sub(group.position)
-			.applyQuaternion(inverse)
-			.divideScalar(group.scale.x);
+		origin.copy(monitor).sub(group.position).applyQuaternion(inverse).divideScalar(group.scale.x);
 		const scene = SCENES[index];
 
 		pieces.forEach((piece, i) => {
 			// Without motion, show one clear moment of each scene
-			if (printing) pages(i, still ? 3 : time, origin);
-			else scene(i, still ? 5 : time);
+			scene(i, still ? 5 : time);
 			// Pieces leave the monitor one after another, and go back the same way
 			const out = Math.min(1, Math.max(0, strength * 1.6 - random(i, 3) * 0.6));
 			target.set(place.x, place.y, place.z).lerp(origin, 1 - out);
