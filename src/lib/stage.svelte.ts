@@ -16,8 +16,8 @@ class Stage {
 	revealed = $state(false);
 	/** The room was opened at least once, so its tooltips exist. */
 	roomSeen = $state(false);
-	/** The projects cover the whole screen, so the room does not need drawing. */
-	covered = $state(false);
+	/** How far the visitor has dragged the room from the camera's own view, in degrees. */
+	drag = { turn: 0, tilt: 0 };
 
 	openRoom() {
 		this.roomSeen = true;
@@ -50,7 +50,6 @@ const clamp = (value: number) => Math.min(1, Math.max(0, value));
  */
 export class ScrollTrack {
 	#stops: { name: ShotName; start: number; end: number }[] = [];
-	#cover = { top: Infinity, bottom: 0 };
 	#smoothed = -1;
 
 	measure() {
@@ -62,17 +61,10 @@ export class ScrollTrack {
 			const top = section.getBoundingClientRect().top + window.scrollY;
 			const bottom = top + section.clientHeight;
 			if (name === 'home') return { name, start: 0, end: 0 };
-			// Arrive just before the section does, and leave when it is nearly gone.
-			const start = top - view * 0.95;
-			return { name, start, end: Math.min(last, Math.max(start + 1, bottom - view * 0.15)) };
+			// Arrive as the section's words reach the middle, and leave when the last ones pass it.
+			const start = top - view * 0.35;
+			return { name, start, end: Math.min(last, Math.max(start + 1, bottom - view * 0.6)) };
 		});
-		const cover = document.querySelector('[data-cover]')?.getBoundingClientRect();
-		if (cover) this.#cover = { top: cover.top + scrollY, bottom: cover.bottom + scrollY - view };
-	}
-
-	/** True while the page hides the whole camera picture. */
-	get covered() {
-		return window.scrollY > this.#cover.top && window.scrollY < this.#cover.bottom;
 	}
 
 	/** Eases towards the real scroll position, so a mouse wheel does not jerk the camera. */

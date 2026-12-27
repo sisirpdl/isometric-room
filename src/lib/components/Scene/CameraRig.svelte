@@ -8,7 +8,14 @@
 	import { isSceneLoading } from '$lib/stores/loading';
 	import { resumePaper, storyProgress } from '$lib/stores/story';
 	import { ScrollTrack, SHOTS, stage } from '$lib/stage.svelte';
-	import { NARROW_SCREEN, OPENING, PAGE_SHOTS, ROOM, type Shot } from '$lib/config/shots';
+	import {
+		DRAG_LIMITS,
+		NARROW_SCREEN,
+		OPENING,
+		PAGE_SHOTS,
+		ROOM,
+		type Shot
+	} from '$lib/config/shots';
 	import { ROOM_POSITION, ROOM_TURN } from '$lib/config/room';
 
 	const OPENING_KEY = 'opening-seen';
@@ -28,7 +35,7 @@
 		shift: [number, number];
 	}
 
-	const { size, autoRender } = useThrelte();
+	const { size } = useThrelte();
 	const track = new ScrollTrack();
 	const up = new Vector3(0, 1, 0);
 	const direction = new Vector3();
@@ -47,6 +54,8 @@
 	let moveSeconds = 1;
 	let waited = 0;
 	let hurry = false;
+	/** Follows stage.drag a little behind, so the room feels like it has weight. */
+	const dragged = { turn: 0, tilt: 0 };
 
 	const smooth = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 
@@ -75,6 +84,26 @@
 			distance: lerp(a.distance, b.distance, t),
 			shift: [lerp(a.shift[0], b.shift[0], t), lerp(a.shift[1], b.shift[1], t)]
 		};
+	}
+
+	/** Turns the picture by what the visitor dragged, and lets go of it on the way to the next stop. */
+	function addDrag(pose: Pose, step: number, travelling: boolean) {
+		const { clamp, degToRad, radToDeg } = MathUtils;
+		const { drag } = stage;
+		if (travelling) {
+			const keep = Math.exp(-step * 4);
+			drag.turn *= keep;
+			drag.tilt *= keep;
+		}
+		const turn = radToDeg(pose.turn);
+		const tilt = radToDeg(pose.tilt);
+		drag.turn = clamp(drag.turn, DRAG_LIMITS.turn[0] - turn, DRAG_LIMITS.turn[1] - turn);
+		drag.tilt = clamp(drag.tilt, DRAG_LIMITS.tilt[0] - tilt, DRAG_LIMITS.tilt[1] - tilt);
+		const follow = prefersReducedMotion.current ? 1 : 1 - Math.exp(-step * 14);
+		dragged.turn += (drag.turn - dragged.turn) * follow;
+		dragged.tilt += (drag.tilt - dragged.tilt) * follow;
+		pose.turn += degToRad(dragged.turn);
+		pose.tilt += degToRad(dragged.tilt);
 	}
 
 	function apply(pose: Pose) {
@@ -146,17 +175,17 @@
 		const mode = stage.mode;
 		untrack(() => {
 			if (mode === lastMode) return;
-			if (mode === 'room') leave(current, ROOM_MOVE_S);
+			if (mode === 'room') {
+				leave(current, ROOM_MOVE_S);
+				stage.drag = { turn: 0, tilt: 0 };
+				Object.assign(dragged, stage.drag);
+			}
 			if (mode === 'page' && lastMode === 'room') {
 				leave(controlling ? poseFromControls() : current, ROOM_MOVE_S);
 				controlling = false;
 			}
 			lastMode = mode;
 		});
-	});
-
-	$effect(() => {
-		autoRender.set(!stage.covered);
 	});
 
 	// The page's height changes when fonts load or the window is resized.
@@ -176,7 +205,6 @@
 		const scroll = track.update(step, prefersReducedMotion.current);
 		storyProgress.set(scroll.read.map);
 		resumePaper.set(stage.mode === 'room' ? 0 : scroll.read.printer);
-		stage.covered = stage.mode === 'page' && track.covered;
 
 		if (stage.mode === 'opening') {
 			apply(toPose(OPENING));
@@ -199,6 +227,7 @@
 				? Math.round(scroll.travel)
 				: smooth(scroll.travel);
 			goal = next ? blend(from, toPose(PAGE_SHOTS[next]), travel) : from;
+			addDrag(goal, step, scroll.travel > 0 && scroll.travel < 1);
 		}
 
 		if (leaving && moved < 1) {
@@ -222,7 +251,7 @@
 <T.OrthographicCamera
 	makeDefault
 	near={0.01}
-	far={100}
+	far={16}
 	oncreate={(ref) => {
 		camera = ref;
 		apply(toPose(OPENING));

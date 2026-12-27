@@ -5,6 +5,7 @@
 	import '@fontsource/mukta/latin-600.css';
 	import '@fontsource/mukta/latin-800.css';
 	import IsometricRoom from '$lib/components/Scene/IsometricRoom.svelte';
+	import DragRoom from '$lib/components/Page/DragRoom.svelte';
 	import Hero from '$lib/components/Page/Hero.svelte';
 	import Projects from '$lib/components/Page/Projects.svelte';
 	import Resume from '$lib/components/Page/Resume.svelte';
@@ -91,12 +92,13 @@
 	</div>
 
 	<div class="page" class:away={inRoom} inert={inRoom}>
+		<DragRoom />
 		<SiteNav />
 		<main>
 			<Hero />
 			<div class="travel"></div>
 			<Projects />
-			<div class="travel long"></div>
+			<div class="travel"></div>
 			<Story />
 			<div class="travel"></div>
 			<Resume />
@@ -132,8 +134,6 @@
 		right: 1rem;
 	}
 
-	/* Clicks and swipes go to the page, and pass through it to nothing: the room only
-	   listens while it is open. */
 	.page {
 		position: relative;
 		transition:
@@ -145,12 +145,45 @@
 		opacity: 0;
 	}
 
+	/* Only the words themselves catch the pointer. Everywhere else, a drag turns the room. */
+	main {
+		position: relative;
+		pointer-events: none;
+	}
+	main :global(:is(h1, h2, article, .after, .sheet)) {
+		pointer-events: auto;
+	}
+
 	/* Empty stretches where the camera travels to the next part */
 	.travel {
-		height: 100svh;
+		height: 45svh;
 	}
-	.long {
-		height: 160svh;
+
+	/* A column of words that leaves the room in view beside it */
+	.site :global(.beside) {
+		display: grid;
+		justify-items: start;
+		gap: 22svh;
+		width: min(33rem, 41vw);
+		padding-left: clamp(1.5rem, 5vw, 5rem);
+		scroll-margin-top: 30svh;
+	}
+	.site :global(.beside h2) {
+		font-size: clamp(2.25rem, 3.6vw, 3.5rem);
+		line-height: 1.1;
+	}
+	.site :global(.beside article) {
+		width: 100%;
+	}
+
+	/* On phones the room stays in the top half, and the words pass below and over it */
+	@media (max-width: 767px) {
+		.site :global(.beside) {
+			gap: 55svh;
+			width: 100%;
+			padding-inline: 1rem;
+			scroll-margin-top: 62svh;
+		}
 	}
 
 	/* Headings sit on a strip of sky, so they read over any part of the room */

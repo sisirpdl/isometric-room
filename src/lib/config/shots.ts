@@ -52,8 +52,18 @@ export const ROOM: Shot = {
 	width: 4.75,
 	height: 4.6,
 	fit: 'contain',
-	distance: 30
+	distance: 8
 };
+
+/** The words are on the left of the room, or below it on narrow screens. */
+const BESIDE_WORDS = {
+	fit: 'contain',
+	distance: 8,
+	wide: [0.2, 0],
+	narrow: [0, 0.2],
+	wideArea: [0.58, 0.9],
+	narrowArea: [1, 0.46]
+} satisfies Partial<Shot>;
 
 export const PAGE_SHOTS: Record<ShotName, Shot> = {
 	home: {
@@ -61,44 +71,36 @@ export const PAGE_SHOTS: Record<ShotName, Shot> = {
 		wide: [0.17, -0.01],
 		narrow: [0, 0.17],
 		wideArea: [0.6, 0.9],
-		narrowArea: [0.92, 0.56]
+		narrowArea: [0.86, 0.56]
 	},
 	monitor: {
-		target: [-1.36, 0.91, -0.95],
-		turn: 0,
-		tilt: 0,
-		width: 0.5,
-		height: 0.28,
-		fit: 'cover',
-		distance: 0.45
+		target: [-1.1, 1.05, -0.8],
+		turn: -38,
+		tilt: 22,
+		width: 3,
+		height: 2.5,
+		...BESIDE_WORDS
 	},
 	map: {
-		target: [-1.4, 1.36, 0.67],
-		turn: 0,
-		tilt: 0,
-		width: 1.85,
-		height: 1.25,
-		fit: 'contain',
-		distance: 4,
-		wide: [-0.17, 0],
-		narrow: [0, 0.18],
-		wideArea: [0.62, 0.9],
-		narrowArea: [1.06, 0.5]
+		target: [-1.4, 1.25, 0.35],
+		turn: -24,
+		tilt: 16,
+		width: 3,
+		height: 2.4,
+		...BESIDE_WORDS
 	},
 	printer: {
-		target: [-1.08, 0.2, -0.35],
-		turn: -38,
-		tilt: 24,
-		width: 0.95,
-		height: 0.7,
-		fit: 'contain',
-		distance: 3,
-		wide: [0.2, -0.04],
-		narrow: [0, 0.22],
-		wideArea: [0.55, 0.75],
-		narrowArea: [1, 0.5]
+		target: [-1.05, 0.55, -0.35],
+		turn: -42,
+		tilt: 30,
+		width: 2.7,
+		height: 2.2,
+		...BESIDE_WORDS
 	}
 };
+
+/** How far the room can be dragged at a stop. Further round, the walls hide the room. */
+export const DRAG_LIMITS = { turn: [-88, -2], tilt: [4, 75] };
 
 export const NARROW_SCREEN = 768;
 

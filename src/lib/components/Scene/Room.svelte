@@ -236,6 +236,13 @@
 			}
 		});
 
+		// The wall's wooden slats poke through the map in places, so move them back a little
+		const slats = findObject('wall_wood');
+		if (slats && !slats.userData.movedBack) {
+			slats.position.x -= 0.012;
+			slats.userData.movedBack = true;
+		}
+
 		// The map has a tooltip but nothing to open yet
 		const map = findObject(HOTSPOTS.nepal.object);
 		if (map) tagObjectAsInteractive(map, { hotspot: 'nepal' });

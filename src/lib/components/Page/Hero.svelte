@@ -17,18 +17,9 @@
 					Explore my room
 				</button>
 			</div>
+			<p class="hint">Drag the room to turn it.</p>
 		</div>
 	</div>
-	{#if stage.revealed}
-		<!-- Mouse shortcut for the button above, so keyboards and screen readers skip it -->
-		<button
-			type="button"
-			class="room"
-			tabindex="-1"
-			aria-hidden="true"
-			onclick={() => stage.openRoom()}
-		></button>
-	{/if}
 	{#if $isSceneLoading}
 		<p class="loading" role="status">
 			Getting the room ready, {Math.round($sceneProgress * 100)}%
@@ -68,6 +59,10 @@
 		line-height: 1.45;
 	}
 
+	.hint {
+		font-size: 1.125rem;
+	}
+
 	.after {
 		visibility: hidden;
 		opacity: 0;
@@ -85,12 +80,6 @@
 		flex-wrap: wrap;
 		gap: 0.75rem;
 		margin-top: 1.75rem;
-	}
-
-	.room {
-		position: absolute;
-		inset: 12% 3% 8% 42%;
-		cursor: pointer;
 	}
 
 	.loading {
@@ -129,9 +118,6 @@
 		}
 		.actions {
 			margin-top: 1.25rem;
-		}
-		.room {
-			inset: 12% 0 46%;
 		}
 		.loading {
 			bottom: 0.75rem;
