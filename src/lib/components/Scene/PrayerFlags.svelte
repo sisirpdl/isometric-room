@@ -34,9 +34,9 @@
 	// svelte-ignore state_referenced_locally
 	const COUNT = count;
 	// svelte-ignore state_referenced_locally
-	const FLAG_WIDTH = 0.036 * size;
-	// svelte-ignore state_referenced_locally
-	const FLAG_HEIGHT = 0.044 * size;
+	const SIZE = size;
+	const FLAG_WIDTH = 0.036 * SIZE;
+	const FLAG_HEIGHT = 0.044 * SIZE;
 	// svelte-ignore state_referenced_locally
 	const [start, end] = [new Vector3(...from), new Vector3(...to)];
 	const rope = new CatmullRomCurve3(
@@ -53,7 +53,7 @@
 	// The cloth is bent on the graphics card. A flag moves more the further it is from the rope.
 	const material = new ShaderMaterial({
 		side: DoubleSide,
-		uniforms: { time: { value: 0 }, size: { value: size } },
+		uniforms: { time: { value: 0 }, size: { value: SIZE } },
 		vertexShader: /* glsl */ `
 			attribute float phase;
 			uniform float time, size;
