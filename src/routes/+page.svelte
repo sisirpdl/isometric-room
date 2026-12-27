@@ -5,17 +5,19 @@
 	import '@fontsource/mukta/latin-600.css';
 	import '@fontsource/mukta/latin-800.css';
 	import IsometricRoom from '$lib/components/Scene/IsometricRoom.svelte';
-	import DragRoom from '$lib/components/Page/DragRoom.svelte';
 	import Hero from '$lib/components/Page/Hero.svelte';
+	import Note from '$lib/components/Page/Note.svelte';
 	import Projects from '$lib/components/Page/Projects.svelte';
 	import Resume from '$lib/components/Page/Resume.svelte';
+	import RoomTools from '$lib/components/Page/RoomTools.svelte';
 	import SiteNav from '$lib/components/Page/SiteNav.svelte';
 	import Story from '$lib/components/Page/Story.svelte';
-	import HelpButton from '$lib/components/UI/HelpButton.svelte';
 	import PageOverlay from '$lib/components/UI/PageOverlay.svelte';
 	import { activeHotspot, showAllHotspots } from '$lib/stores/hotspots';
 	import { currentPage } from '$lib/stores/navigation';
 	import { printResume } from '$lib/resume';
+	import { eggs } from '$lib/eggs.svelte';
+	import { playBeat, purr, sayNamaste } from '$lib/sounds';
 	import { stage } from '$lib/stage.svelte';
 
 	// Wheel distance above the top of the page that opens the room
@@ -24,6 +26,8 @@
 	const FORGET_PULL_MS = 1500;
 
 	const inRoom = $derived(stage.mode === 'room');
+	/** Something is open on top of the room. */
+	const busy = $derived($currentPage !== null || eggs.thanks);
 
 	let pulled = 0;
 	let pulling = false;
@@ -52,18 +56,73 @@
 	}
 
 	function handleKeydown(event: KeyboardEvent) {
-		if (event.key !== 'Escape' || !inRoom) return;
+		if (event.key !== 'Escape' || event.defaultPrevented) return;
 		if ($currentPage) $currentPage = null;
-		else closeRoom();
+		else if (inRoom && !stage.nepal && !eggs.thanks) closeRoom();
 	}
 
-	function handleAction(action: string) {
-		if (action === 'print_resume') printResume();
-		if (action === 'meow') new Audio('/cat-sound.mp3').play().catch(() => {});
+	let meows = 0;
+
+	const ACTIONS: Record<string, () => void> = {
+		print_resume() {
+			eggs.find('printer');
+			printResume();
+		},
+		meow() {
+			eggs.find('cat');
+			// After five meows it is happy enough to purr
+			if (++meows % 6 === 0) purr();
+			else new Audio('/cat-sound.mp3').play().catch(() => {});
+		},
+		recolor: () => eggs.find('cactus'),
+		play_beat() {
+			eggs.find('beat');
+			playBeat();
+		},
+		say_namaste() {
+			eggs.find('speaker');
+			sayNamaste();
+		},
+		show_nepal() {
+			$activeHotspot = null;
+			stage.nepal = true;
+		}
+	};
+
+	const TURN_PER_PIXEL = 0.25;
+	const TILT_PER_PIXEL = 0.18;
+	let dragging: { id: number; x: number; y: number } | null = null;
+
+	/** Beside the page, dragging turns the room. In the full-screen room the camera has its own controls. */
+	function startDrag(event: PointerEvent) {
+		if (stage.mode !== 'page' || !stage.revealed || dragging || event.button !== 0) return;
+		if ((event.target as Element).closest('button')) return;
+		dragging = { id: event.pointerId, x: event.clientX, y: event.clientY };
+	}
+
+	function drag(event: PointerEvent) {
+		if (event.pointerId !== dragging?.id) return;
+		stage.drag.turn += (event.clientX - dragging.x) * TURN_PER_PIXEL;
+		// A finger moving up or down scrolls the page, so touch only turns the room
+		if (event.pointerType !== 'touch') {
+			stage.drag.tilt += (event.clientY - dragging.y) * TILT_PER_PIXEL;
+		}
+		dragging.x = event.clientX;
+		dragging.y = event.clientY;
+	}
+
+	function endDrag(event: PointerEvent) {
+		if (event.pointerId === dragging?.id) dragging = null;
 	}
 </script>
 
-<svelte:window onwheel={handleWheel} onkeydown={handleKeydown} />
+<svelte:window
+	onwheel={handleWheel}
+	onkeydown={handleKeydown}
+	onpointermove={drag}
+	onpointerup={endDrag}
+	onpointercancel={endDrag}
+/>
 
 <svelte:head>
 	<title>Shishir Poudel, software developer</title>
@@ -81,18 +140,7 @@
 </svelte:head>
 
 <div class="site">
-	<div class="stage" class:inRoom inert={!inRoom || $currentPage !== null}>
-		{#if browser}
-			<IsometricRoom onpage={(page) => ($currentPage = page)} onaction={handleAction} />
-		{/if}
-		{#if inRoom}
-			<button type="button" class="button back" onclick={closeRoom}>Back to the page</button>
-			<HelpButton />
-		{/if}
-	</div>
-
-	<div class="page" class:away={inRoom} inert={inRoom}>
-		<DragRoom />
+	<div class="page" class:away={inRoom || stage.nepal} inert={inRoom || stage.nepal || busy}>
 		<SiteNav />
 		<main>
 			<Hero />
@@ -105,6 +153,33 @@
 		</main>
 	</div>
 
+	<!-- The room stays live at every stop: hover it, click it, drag it -->
+	<div class="stage" class:inRoom inert={busy} onpointerdown={startDrag}>
+		{#if browser}
+			<IsometricRoom
+				onpage={(page) => ($currentPage = page)}
+				onaction={(action) => ACTIONS[action]?.()}
+			/>
+		{/if}
+	</div>
+	{#if stage.revealed && !stage.nepal && !busy}
+		<RoomTools onclose={closeRoom} />
+	{/if}
+
+	{#if stage.nepal}
+		<Note title="Nepal" close="Back to the room" onclose={() => (stage.nepal = false)}>
+			<p>I was born in Nepal, home of the Himalayas. Go visit Nepal. Go see the mountains.</p>
+		</Note>
+	{/if}
+	{#if eggs.thanks}
+		<Note title="You found all five" close="Keep exploring" onclose={() => (eggs.thanks = false)}>
+			<p>
+				Thank you for looking so closely. The flags are for you. Say hello on
+				<a class="link" href="https://github.com/sisirpdl">GitHub</a>.
+			</p>
+		</Note>
+	{/if}
+
 	{#if $currentPage}
 		<PageOverlay />
 	{/if}
@@ -116,26 +191,35 @@
 		font-family: var(--font-body);
 	}
 
+	:global(body) {
+		cursor: grab;
+	}
+
 	.stage {
 		position: fixed;
+		z-index: 0;
 		inset: 0;
 		height: 100lvh;
+		/* On touch screens a sideways swipe turns the room, and up or down scrolls the page */
+		touch-action: pan-y;
+		user-select: none;
+		-webkit-user-select: none;
 		background: linear-gradient(var(--sky-deep), var(--sky));
+	}
+	.stage :global(canvas) {
+		touch-action: inherit !important;
 	}
 	.inRoom {
 		z-index: 10;
 		height: 100dvh;
+		touch-action: none;
 	}
 
-	.back {
-		position: fixed;
-		z-index: 30;
-		top: 1rem;
-		right: 1rem;
-	}
-
+	/* Only the words themselves catch the pointer. Everything else reaches the room. */
 	.page {
 		position: relative;
+		z-index: 1;
+		pointer-events: none;
 		transition:
 			opacity 0.35s ease,
 			visibility 0.35s;
@@ -145,13 +229,15 @@
 		opacity: 0;
 	}
 
-	/* Only the words themselves catch the pointer. Everywhere else, a drag turns the room. */
-	main {
-		position: relative;
-		pointer-events: none;
-	}
-	main :global(:is(h1, h2, article, .after, .sheet)) {
+	.page :global(:is(nav, article, .sheet, .actions)) {
 		pointer-events: auto;
+		cursor: auto;
+	}
+
+	.link {
+		font-weight: 600;
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
 	}
 
 	/* Empty stretches where the camera travels to the next part */

@@ -8,8 +8,8 @@
 		<h1>Namaste, I'm Shishir.</h1>
 		<div class="after">
 			<p>
-				I'm a software developer from Nepal. I studied computer science and AI at Dakota State
-				University.
+				I'm a software developer from Nepal. My study app has more than 10,000 users, and I took
+				first place at the 2026 MIT Bitcoin Hackathon.
 			</p>
 			<div class="actions">
 				<a class="button primary" href="#projects">See my work</a>
@@ -17,7 +17,9 @@
 					Explore my room
 				</button>
 			</div>
-			<p class="hint">Drag the room to turn it.</p>
+			<p class="hint">
+				Drag the room to turn it. Click or tap anything. Five things are hiding a surprise.
+			</p>
 		</div>
 	</div>
 	{#if $isSceneLoading}
@@ -108,7 +110,7 @@
 	@media (max-width: 767px) {
 		.hero {
 			align-items: flex-end;
-			padding-bottom: 2.25rem;
+			padding-bottom: 1.25rem;
 		}
 		.words {
 			width: 100%;
@@ -116,8 +118,14 @@
 		p {
 			margin-top: 0.75rem;
 		}
+		h1 {
+			font-size: 2.5rem;
+		}
 		.actions {
-			margin-top: 1.25rem;
+			margin-top: 1rem;
+		}
+		.hint {
+			font-size: 1rem;
 		}
 		.loading {
 			bottom: 0.75rem;

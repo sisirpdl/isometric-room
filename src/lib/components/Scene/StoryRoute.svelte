@@ -21,7 +21,7 @@
 	onDestroy(() => line.dispose());
 
 	// The line leaves Nepal after the first part of the story, and lands before the last part.
-	const travelled = $derived(Math.min(1, Math.max(0, ($storyProgress - 0.2) / 0.3)));
+	const travelled = $derived(Math.min(1, Math.max(0, ($storyProgress - 0.12) / 0.32)));
 	const plane = $derived(curve.getPoint(travelled));
 
 	$effect(() => {
@@ -30,14 +30,18 @@
 </script>
 
 {#if $storyProgress > 0.02}
-	<T.Mesh geometry={line}>
+	<T.Mesh raycast={() => {}} geometry={line}>
 		<T.MeshBasicMaterial color={LINE} toneMapped={false} />
 	</T.Mesh>
-	<T.Mesh position={NEPAL} rotation.y={Math.PI / 2}>
+	<T.Mesh raycast={() => {}} position={NEPAL} rotation.y={Math.PI / 2}>
 		<T.CircleGeometry args={[0.02, 32]} />
 		<T.MeshBasicMaterial color={LINE} toneMapped={false} />
 	</T.Mesh>
-	<T.Mesh position={[plane.x + 0.004, plane.y, plane.z]} rotation.y={Math.PI / 2}>
+	<T.Mesh
+		raycast={() => {}}
+		position={[plane.x + 0.004, plane.y, plane.z]}
+		rotation.y={Math.PI / 2}
+	>
 		<T.CircleGeometry args={[0.02, 32]} />
 		<T.MeshBasicMaterial color={LINE} toneMapped={false} />
 	</T.Mesh>

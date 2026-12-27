@@ -2,11 +2,17 @@
 	import { Canvas, T } from '@threlte/core';
 	import { Suspense } from '@threlte/extras';
 	import CameraRig from './CameraRig.svelte';
+	import Floating from './Floating.svelte';
+	import Landscape from './Landscape.svelte';
 	import Lights from './Lights.svelte';
+	import Pieces from './Pieces.svelte';
 	import Poster from './Poster.svelte';
 	import PrayerFlags from './PrayerFlags.svelte';
+	import Rock from './Rock.svelte';
 	import Room from './Room.svelte';
+	import Snow from './Snow.svelte';
 	import StoryRoute from './StoryRoute.svelte';
+	import { eggs } from '$lib/eggs.svelte';
 	import { stage } from '$lib/stage.svelte';
 	import { ROOM_POSITION, ROOM_TURN } from '$lib/config/room';
 
@@ -27,18 +33,47 @@
 <Canvas dpr={Math.min(window.devicePixelRatio, 2)}>
 	<CameraRig bind:this={rig} />
 	<Lights />
+	<Landscape />
+	<Pieces />
 
-	<T.Group position={ROOM_POSITION.toArray()} rotation.y={ROOM_TURN}>
-		<Poster />
-		<PrayerFlags />
-		<StoryRoute />
-	</T.Group>
+	<Floating>
+		<T.Group position={ROOM_POSITION.toArray()} rotation.y={ROOM_TURN}>
+			<Poster />
+			<!-- Tied above the poster's corners, so they stay on the wall after the camera pulls back -->
+			<PrayerFlags
+				from={[-1.374, 2.075, -0.41]}
+				to={[-1.374, 2.045, -1.43]}
+				sag={0.105}
+				count={25}
+			/>
+			<StoryRoute />
+			<Snow />
+			<Rock />
+			{#if eggs.complete}
+				<!-- The reward for finding everything: flags across the whole room -->
+				<PrayerFlags
+					from={[-1.4, 2.36, 1.66]}
+					to={[1.7, 2.36, -1.5]}
+					sag={0.32}
+					count={34}
+					size={2.7}
+				/>
+				<PrayerFlags
+					from={[-1.4, 2.36, 0.2]}
+					to={[0.4, 2.36, -1.5]}
+					sag={0.2}
+					count={19}
+					size={2.7}
+				/>
+			{/if}
+		</T.Group>
 
-	<Suspense>
-		<Room
-			tooltips={stage.roomSeen}
-			on:objectClick={(event) => onpage(event.detail.page)}
-			on:specialAction={handleSpecialAction}
-		/>
-	</Suspense>
+		<Suspense>
+			<Room
+				tooltips={stage.revealed}
+				on:objectClick={(event) => onpage(event.detail.page)}
+				on:specialAction={handleSpecialAction}
+			/>
+		</Suspense>
+	</Floating>
 </Canvas>

@@ -6,7 +6,7 @@
 <section class="beside" data-shot="monitor" id="projects" aria-labelledby="projects-title">
 	<h2 id="projects-title" class="strip">Things I've built</h2>
 	{#each PROJECTS as project (project.title)}
-		<article class={project.flag}>
+		<article class={project.flag} data-project>
 			<h3>{project.title}</h3>
 			<p class="summary">{project.summary}</p>
 			{#each project.details as detail (detail)}

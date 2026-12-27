@@ -55,54 +55,31 @@ export const ROOM: Shot = {
 	distance: 8
 };
 
-/** The words are on the left of the room, or below it on narrow screens. */
-const BESIDE_WORDS = {
-	fit: 'contain',
-	distance: 8,
-	wide: [0.2, 0],
-	narrow: [0, 0.2],
-	wideArea: [0.58, 0.9],
-	narrowArea: [1, 0.46]
-} satisfies Partial<Shot>;
+/**
+ * Every stop on the page keeps the same distance and only turns the room. The words
+ * are on the left of it, or below it on narrow screens.
+ */
+const HOME: Shot = {
+	...ROOM,
+	wide: [0.17, 0.02],
+	narrow: [0, 0.17],
+	wideArea: [0.6, 0.86],
+	narrowArea: [0.86, 0.56]
+};
+const turnTo = (turn: number, tilt: number): Shot => ({ ...HOME, turn, tilt });
 
 export const PAGE_SHOTS: Record<ShotName, Shot> = {
-	home: {
-		...ROOM,
-		wide: [0.17, -0.01],
-		narrow: [0, 0.17],
-		wideArea: [0.6, 0.9],
-		narrowArea: [0.86, 0.56]
-	},
-	monitor: {
-		target: [-1.1, 1.05, -0.8],
-		turn: -38,
-		tilt: 22,
-		width: 3,
-		height: 2.5,
-		...BESIDE_WORDS
-	},
-	map: {
-		target: [-1.4, 1.25, 0.35],
-		turn: -24,
-		tilt: 16,
-		width: 3,
-		height: 2.4,
-		...BESIDE_WORDS
-	},
-	printer: {
-		target: [-1.05, 0.55, -0.35],
-		turn: -42,
-		tilt: 30,
-		width: 2.7,
-		height: 2.2,
-		...BESIDE_WORDS
-	}
+	home: HOME,
+	monitor: turnTo(-27, 20),
+	map: turnTo(-13, 13),
+	printer: turnTo(-30, 38)
 };
+
+/** Turned towards the map and the mountain poster. */
+export const NEPAL_VIEW = { turn: -10, tilt: 9 };
 
 /** How far the room can be dragged at a stop. Further round, the walls hide the room. */
 export const DRAG_LIMITS = { turn: [-88, -2], tilt: [4, 75] };
-
-export const NARROW_SCREEN = 768;
 
 /** Places on the wall map, a little in front of it. */
 export const NEPAL: [number, number, number] = [-1.36, 1.758, 0.318];

@@ -14,35 +14,49 @@
 		Vector3
 	} from 'three';
 	import { prefersReducedMotion } from 'svelte/motion';
-	import { POSTER } from '$lib/config/shots';
+
+	interface Props {
+		/** Where the two ends are tied, in the room model's space. */
+		from: [number, number, number];
+		to: [number, number, number];
+		/** How far the middle hangs below the ends. */
+		sag: number;
+		count: number;
+		/** Size compared with the flags on the poster. */
+		size?: number;
+	}
+	let { from, to, sag, count, size = 1 }: Props = $props();
 
 	// Prayer flags always hang in this order: sky, air, fire, water, earth.
 	const CLOTH = ['#2466c4', '#f7f8fa', '#d2322b', '#2c8a55', '#f8bd22'];
-	const COUNT = 25;
-	const FLAG_WIDTH = 0.036;
-	const FLAG_HEIGHT = 0.044;
 
-	const [x, y, z] = POSTER.position;
-	// Tied above the poster's corners, so the flags stay on the wall after the camera pulls back.
+	// The strings never change after they are hung, so their props are read once.
+	// svelte-ignore state_referenced_locally
+	const COUNT = count;
+	// svelte-ignore state_referenced_locally
+	const FLAG_WIDTH = 0.036 * size;
+	// svelte-ignore state_referenced_locally
+	const FLAG_HEIGHT = 0.044 * size;
+	// svelte-ignore state_referenced_locally
+	const [start, end] = [new Vector3(...from), new Vector3(...to)];
 	const rope = new CatmullRomCurve3(
 		Array.from({ length: 13 }, (_, i) => {
 			const along = i / 12;
-			const sag = 4 * along * (1 - along);
-			return new Vector3(
-				x + 0.03,
-				y + 0.275 - 0.03 * along - 0.105 * sag,
-				z + (0.5 - along) * (POSTER.width + 0.12)
-			);
+			const point = start.clone().lerp(end, along);
+			point.y -= sag * 4 * along * (1 - along);
+			return point;
 		})
 	);
+	/** The flags face sideways from their string. */
+	const around = Math.atan2(-(end.z - start.z), end.x - start.x);
 
 	// The cloth is bent on the graphics card. A flag moves more the further it is from the rope.
 	const material = new ShaderMaterial({
 		side: DoubleSide,
-		uniforms: { time: { value: 0 } },
+		uniforms: { time: { value: 0 }, size: { value: size } },
 		vertexShader: /* glsl */ `
 			attribute float phase;
-			uniform float time;
+			uniform float time, size;
 			varying vec2 vUv;
 			varying vec3 vCloth;
 			varying float vShade;
@@ -53,9 +67,9 @@
 				float gust = 0.65 + 0.35 * sin(time * 0.7 + phase * 0.35);
 				float wave = time * 3.2 + phase * 0.9 - loose * 2.6 + uv.x * 2.2;
 				vec3 p = position;
-				p.z += loose * gust * (0.011 * sin(wave) + 0.004 * sin(wave * 1.9));
-				p.x += loose * gust * 0.007 * sin(wave * 0.6);
-				p.y += loose * loose * gust * 0.007 * (0.5 + 0.5 * sin(wave * 0.8));
+				p.z += size * loose * gust * (0.011 * sin(wave) + 0.004 * sin(wave * 1.9));
+				p.x += size * loose * gust * 0.007 * sin(wave * 0.6);
+				p.y += size * loose * loose * gust * 0.007 * (0.5 + 0.5 * sin(wave * 0.8));
 				vShade = 0.9 + 0.16 * cos(wave) * loose * gust;
 				gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(p, 1.0);
 			}
@@ -95,14 +109,14 @@
 		const point = rope.getPointAt(along);
 		const slope = rope.getTangentAt(along);
 		matrix
-			.makeRotationY(Math.PI / 2)
-			.multiply(new Matrix4().makeRotationZ(Math.atan2(slope.y, -slope.z)))
+			.makeRotationY(around)
+			.multiply(new Matrix4().makeRotationZ(Math.atan2(slope.y, Math.hypot(slope.x, slope.z))))
 			.setPosition(point);
 		flags.setMatrixAt(i, matrix);
 		flags.setColorAt(i, new Color(CLOTH[i % CLOTH.length]));
 	}
 
-	const ropeGeometry = new TubeGeometry(rope, 60, 0.0011, 5);
+	const ropeGeometry = new TubeGeometry(rope, 60, (0.0011 * FLAG_WIDTH) / 0.036, 5);
 
 	useTask((delta) => {
 		if (!prefersReducedMotion.current) material.uniforms.time.value += delta;
@@ -116,7 +130,7 @@
 	});
 </script>
 
-<T is={flags} />
-<T.Mesh geometry={ropeGeometry}>
+<T is={flags} raycast={() => {}} />
+<T.Mesh geometry={ropeGeometry} raycast={() => {}}>
 	<T.MeshBasicMaterial color="#e9e2d2" toneMapped={false} />
 </T.Mesh>

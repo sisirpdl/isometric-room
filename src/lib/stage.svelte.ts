@@ -1,3 +1,5 @@
+import { NARROW_SCREEN } from '$lib/config/screen';
+
 /**
  * Shared state of the one continuous camera shot.
  *
@@ -14,13 +16,14 @@ class Stage {
 	mode = $state<StageMode>('opening');
 	/** The camera has pulled back from the poster far enough to show the page. */
 	revealed = $state(false);
-	/** The room was opened at least once, so its tooltips exist. */
-	roomSeen = $state(false);
+	/** The project pieces are out, so the dots that mark what can be tapped step aside. */
+	building = $state(false);
+	/** The visitor clicked the map, and the room is showing Nepal. */
+	nepal = $state(false);
 	/** How far the visitor has dragged the room from the camera's own view, in degrees. */
 	drag = { turn: 0, tilt: 0 };
 
 	openRoom() {
-		this.roomSeen = true;
 		this.revealed = true;
 		this.mode = 'room';
 	}
@@ -39,6 +42,8 @@ export interface ScrollPosition {
 	travel: number;
 	/** How far the visitor has read through each shot's section, 0 to 1. */
 	read: Record<ShotName, number>;
+	/** Which project is in the middle of the screen, with fractions in between. */
+	project: number;
 }
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
@@ -50,10 +55,18 @@ const clamp = (value: number) => Math.min(1, Math.max(0, value));
  */
 export class ScrollTrack {
 	#stops: { name: ShotName; start: number; end: number }[] = [];
+	/** Scroll positions that put each project in the middle of the screen. */
+	#projects: number[] = [];
 	#smoothed = -1;
 
 	measure() {
 		const view = window.innerHeight;
+		// On narrow screens the words are read in the lower half
+		const middle = window.innerWidth < NARROW_SCREEN ? 0.75 : 0.5;
+		this.#projects = [...document.querySelectorAll('[data-project]')].map((project) => {
+			const { top, height } = project.getBoundingClientRect();
+			return top + window.scrollY + height / 2 - view * middle;
+		});
 		const last = document.documentElement.scrollHeight - view;
 		this.#stops = SHOTS.flatMap((name) => {
 			const section = document.querySelector(`[data-shot="${name}"]`);
@@ -84,6 +97,12 @@ export class ScrollTrack {
 		const here = this.#stops[from];
 		const next = this.#stops[from + 1];
 		const travel = next ? clamp((y - here.end) / Math.max(1, next.start - here.end)) : 0;
-		return { from, travel, read };
+
+		let project = 0;
+		this.#projects.forEach((center, index) => {
+			const before = this.#projects[index - 1];
+			if (index > 0) project += clamp((y - before) / (center - before));
+		});
+		return { from, travel, read, project };
 	}
 }

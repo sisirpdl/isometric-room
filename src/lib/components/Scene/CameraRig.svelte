@@ -7,22 +7,18 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { isSceneLoading } from '$lib/stores/loading';
 	import { resumePaper, storyProgress } from '$lib/stores/story';
-	import { ScrollTrack, SHOTS, stage } from '$lib/stage.svelte';
-	import {
-		DRAG_LIMITS,
-		NARROW_SCREEN,
-		OPENING,
-		PAGE_SHOTS,
-		ROOM,
-		type Shot
-	} from '$lib/config/shots';
+	import { ScrollTrack, SHOTS, stage, type ScrollPosition, type ShotName } from '$lib/stage.svelte';
+	import { DRAG_LIMITS, NEPAL_VIEW, OPENING, PAGE_SHOTS, ROOM, type Shot } from '$lib/config/shots';
 	import { ROOM_POSITION, ROOM_TURN } from '$lib/config/room';
+	import { NARROW_SCREEN } from '$lib/config/screen';
+	import { smoothstep, world } from '$lib/world';
 
 	const OPENING_KEY = 'opening-seen';
 	const LOOK_AT_MOUNTAINS_S = 1.6;
 	const PULL_BACK_S = 3;
 	const PULL_BACK_AGAIN_S = 1.4;
 	const ROOM_MOVE_S = 1.1;
+	const NEPAL_MOVE_S = 1.8;
 
 	/** A camera position that can be blended with another one. */
 	interface Pose {
@@ -126,6 +122,7 @@
 		camera.lookAt(center);
 		camera.zoom = zoom;
 		camera.updateProjectionMatrix();
+		world.turn = pose.turn;
 		current = pose;
 	}
 
@@ -170,6 +167,39 @@
 		leave(from, ROOM_MOVE_S);
 	}
 
+	// Clicking the map turns the room to Nepal, and closing the note turns it back.
+	let lastNepal = false;
+	$effect.pre(() => {
+		const { nepal } = stage;
+		untrack(() => {
+			if (nepal === lastNepal) return;
+			lastNepal = nepal;
+			leave(controlling ? poseFromControls() : current, NEPAL_MOVE_S);
+			controlling = false;
+			stage.drag = { turn: 0, tilt: 0 };
+			Object.assign(dragged, stage.drag);
+		});
+	});
+
+	/** Tells the rest of the scene where the visitor is on the page. */
+	function describe({ from, travel, read, project }: ScrollPosition) {
+		const onPage = stage.mode === 'page' && !stage.nepal;
+		/** Grows as the camera arrives at a stop, and shrinks as it leaves. */
+		const at = (name: ShotName) => {
+			const index = SHOTS.indexOf(name);
+			if (from === index) return 1 - smoothstep(0, 0.4, travel);
+			return from === index - 1 ? smoothstep(0.55, 1, travel) : 0;
+		};
+		world.project = project;
+		world.projects = onPage ? at('monitor') : 0;
+		stage.building = world.projects > 0.4;
+		world.pages = onPage ? at('printer') : 0;
+		world.story = at('map');
+		world.nepal = Number(stage.nepal);
+		world.terrain = stage.nepal ? 0 : smoothstep(0.12, 0.5, read.map);
+		world.snow = stage.nepal ? 1 : world.story * (1 - smoothstep(0.08, 0.3, read.map));
+	}
+
 	let lastMode = stage.mode;
 	$effect.pre(() => {
 		const mode = stage.mode;
@@ -200,9 +230,13 @@
 
 	useTask((delta) => {
 		const step = Math.min(delta, 0.1);
-		if (controlling) return;
+		if (controlling) {
+			world.turn = camera ? Math.atan2(-camera.position.z, camera.position.x) - ROOM_TURN : 0;
+			return;
+		}
 
 		const scroll = track.update(step, prefersReducedMotion.current);
+		describe(scroll);
 		storyProgress.set(scroll.read.map);
 		resumePaper.set(stage.mode === 'room' ? 0 : scroll.read.printer);
 
@@ -217,7 +251,9 @@
 		}
 
 		let goal: Pose;
-		if (stage.mode === 'room') {
+		if (stage.nepal) {
+			goal = toPose({ ...(stage.mode === 'room' ? ROOM : PAGE_SHOTS.home), ...NEPAL_VIEW });
+		} else if (stage.mode === 'room') {
 			goal = toPose(ROOM);
 		} else {
 			const from = toPose(PAGE_SHOTS[SHOTS[scroll.from]]);
@@ -237,9 +273,10 @@
 			goal = blend(leaving, goal, smooth(moved));
 		}
 		if (moved > 0.55) stage.revealed = true;
+		if (stage.revealed) world.open = Math.min(1, world.open + step);
 		apply(goal);
 
-		if (stage.mode === 'room' && moved >= 1) controlling = true;
+		if (stage.mode === 'room' && !stage.nepal && moved >= 1) controlling = true;
 	});
 
 	const skip = () => (hurry = true);

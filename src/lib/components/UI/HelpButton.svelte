@@ -6,7 +6,7 @@
 {#if !$isSceneLoading}
 	<button
 		type="button"
-		class="fixed right-5 bottom-5 z-30 h-11 w-11 cursor-pointer rounded-full border border-white/20 bg-black/50 text-lg text-white hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+		class="h-12 w-12 shrink-0 cursor-pointer rounded-sm bg-[var(--ink)] text-xl font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
 		aria-pressed={$showAllHotspots}
 		aria-label="Show what you can click"
 		title="Show what you can click"

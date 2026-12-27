@@ -14,7 +14,7 @@
 	onDestroy(() => texture.dispose());
 </script>
 
-<T.Mesh position={POSTER.position} rotation={[0, Math.PI / 2, 0]}>
+<T.Mesh raycast={() => {}} position={POSTER.position} rotation={[0, Math.PI / 2, 0]}>
 	<T.PlaneGeometry args={[POSTER.width, POSTER.height]} />
 	<T.MeshBasicMaterial map={texture} toneMapped={false} />
 </T.Mesh>

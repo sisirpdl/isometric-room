@@ -13,8 +13,8 @@
 		type Object3D
 	} from 'three';
 	import { HOTSPOTS, type Hotspot } from '$lib/config/hotspots';
-	import { activeHotspot, showAllHotspots } from '$lib/stores/hotspots';
 	import { stage } from '$lib/stage.svelte';
+	import { activeHotspot, showAllHotspots } from '$lib/stores/hotspots';
 
 	interface Props {
 		scene: Object3D;
@@ -162,6 +162,7 @@
 		let timer = setTimeout(next, delay);
 		window.addEventListener('pointerdown', interrupt, true);
 		window.addEventListener('keydown', interrupt, true);
+		window.addEventListener('scroll', stop);
 
 		function interrupt(event: Event) {
 			// The "?" button turns the tour on and off itself
@@ -173,6 +174,7 @@
 			clearTimeout(timer);
 			window.removeEventListener('pointerdown', interrupt, true);
 			window.removeEventListener('keydown', interrupt, true);
+			window.removeEventListener('scroll', stop);
 			if (shown && $activeHotspot === shown) $activeHotspot = null;
 			shown = null;
 			touring = false;
@@ -228,9 +230,8 @@
 		<button
 			type="button"
 			class="hotspot"
-			class:away={stage.mode !== 'room'}
 			class:open={isOpen(item)}
-			class:dotted={!item.quiet && !visited.has(item.key)}
+			class:dotted={!item.quiet && !visited.has(item.key) && !stage.building}
 			data-side={item.side}
 			data-hotspot={item.key}
 			onclick={() => onselect(item.key)}
@@ -258,11 +259,6 @@
 		outline: none;
 		/* Clicks reach the 3D object underneath, which is what the visitor is aiming at. */
 		pointer-events: none;
-	}
-
-	/* The tooltips belong to the full-screen room, not to the page around it. */
-	.away {
-		visibility: hidden;
 	}
 
 	.dot {
