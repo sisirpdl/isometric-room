@@ -1,96 +1,195 @@
 <script lang="ts">
-  import IsometricRoom from '$lib/components/Scene/IsometricRoom.svelte'
-  import PageOverlay from '$lib/components/UI/PageOverlay.svelte'
-  import LoadingScreen from '$lib/components/UI/LoadingScreen.svelte'
-  import HelpButton from '$lib/components/UI/HelpButton.svelte'
-  import { currentPage } from '$lib/stores/navigation'
+	import { browser } from '$app/environment';
+	import '@fontsource/yatra-one/latin-400.css';
+	import '@fontsource/mukta/latin-400.css';
+	import '@fontsource/mukta/latin-600.css';
+	import '@fontsource/mukta/latin-800.css';
+	import IsometricRoom from '$lib/components/Scene/IsometricRoom.svelte';
+	import Hero from '$lib/components/Page/Hero.svelte';
+	import Projects from '$lib/components/Page/Projects.svelte';
+	import Resume from '$lib/components/Page/Resume.svelte';
+	import SiteNav from '$lib/components/Page/SiteNav.svelte';
+	import Story from '$lib/components/Page/Story.svelte';
+	import HelpButton from '$lib/components/UI/HelpButton.svelte';
+	import PageOverlay from '$lib/components/UI/PageOverlay.svelte';
+	import { activeHotspot, showAllHotspots } from '$lib/stores/hotspots';
+	import { currentPage } from '$lib/stores/navigation';
+	import { printResume } from '$lib/resume';
+	import { stage } from '$lib/stage.svelte';
 
-  // Special action handlers
-  const SPECIAL_ACTION_HANDLERS: Record<string, () => void> = {
-    open_book: () => {
-      window.open('YOUR_BOOK_LINK_HERE', '_blank')
-    },
-    print_resume: () => {
-      console.log('Attempting to print resume...')
-      
-      // Use a persistent iframe or create one if it doesn't exist
-      let iframe = document.getElementById('print-iframe') as HTMLIFrameElement
-      if (!iframe) {
-        iframe = document.createElement('iframe')
-        iframe.id = 'print-iframe'
-        iframe.style.position = 'fixed'
-        iframe.style.right = '0'
-        iframe.style.bottom = '0'
-        iframe.style.width = '1px' // Must have size to render
-        iframe.style.height = '1px'
-        iframe.style.opacity = '0.01'
-        iframe.style.pointerEvents = 'none'
-        iframe.style.border = '0'
-        document.body.appendChild(iframe)
-      }
-      
-      // Force reload if src is same
-      iframe.src = '/resume.pdf'
-      
-      iframe.onload = () => {
-        // Small delay to ensure PDF rendering
-        setTimeout(() => {
-          try {
-            if (iframe.contentWindow) {
-              iframe.contentWindow.focus()
-              iframe.contentWindow.print()
-            }
-          } catch (e) {
-            console.error('Printing failed', e)
-            window.open('/resume.pdf', '_blank')
-          }
-        }, 1000)
-      }
-    },
-    meow: () => {
-      const audio = new Audio('/cat-sound.mp3')
-      audio.play().catch((err) => console.error('Audio play failed:', err))
-    }
-  }
+	// Wheel distance above the top of the page that opens the room
+	const OPEN_ROOM_WHEEL = 160;
+	const WHEEL_PAUSE_MS = 250;
+	const FORGET_PULL_MS = 1500;
 
-  function handleObjectClick(event: CustomEvent<{ page: string }>) {
-    const { page } = event.detail
-    console.log('Navigating to page:', page)
-    $currentPage = page
-  }
+	const inRoom = $derived(stage.mode === 'room');
 
-  function handleSpecialAction(event: CustomEvent<{ action: string; objectName: string }>) {
-    const { action, objectName } = event.detail
-    console.log('Special action triggered:', action, 'from:', objectName)
+	let pulled = 0;
+	let pulling = false;
+	let lastWheel = 0;
 
-    const handler = SPECIAL_ACTION_HANDLERS[action]
-    if (handler) {
-      handler()
-    } else {
-      console.warn('Unknown special action:', action)
-    }
-  }
+	/** Scrolling up from the top opens the room. */
+	function handleWheel(event: WheelEvent) {
+		if (stage.mode !== 'page' || !stage.revealed || event.ctrlKey) return;
+		// Only a new push that begins at the top counts, not the end of a long scroll up
+		const pause = event.timeStamp - lastWheel;
+		lastWheel = event.timeStamp;
+		if (pause > WHEEL_PAUSE_MS) pulling = window.scrollY <= 0;
+		if (pause > FORGET_PULL_MS || !pulling) pulled = 0;
+		if (!pulling || event.deltaY >= 0) return;
+		pulled -= event.deltaY;
+		if (pulled < OPEN_ROOM_WHEEL) return;
+		pulling = false;
+		stage.openRoom();
+	}
+
+	function closeRoom() {
+		$activeHotspot = null;
+		$showAllHotspots = false;
+		document.body.style.cursor = '';
+		stage.closeRoom();
+	}
+
+	function handleKeydown(event: KeyboardEvent) {
+		if (event.key !== 'Escape' || !inRoom) return;
+		if ($currentPage) $currentPage = null;
+		else closeRoom();
+	}
+
+	function handleAction(action: string) {
+		if (action === 'print_resume') printResume();
+		if (action === 'meow') new Audio('/cat-sound.mp3').play().catch(() => {});
+	}
 </script>
 
+<svelte:window onwheel={handleWheel} onkeydown={handleKeydown} />
+
 <svelte:head>
-  <title>Portfolio</title>
-  <meta name="description" content="3D Interactive Portfolio" />
+	<title>Shishir Poudel, software developer</title>
+	<meta
+		name="description"
+		content="Shishir Poudel is a software developer from Nepal. See the projects, the story and the 3D room."
+	/>
+	{#if inRoom}
+		<style>
+			html {
+				overflow: hidden;
+			}
+		</style>
+	{/if}
 </svelte:head>
 
-<main class="w-full h-screen">
-  <LoadingScreen />
+<div class="site">
+	<div class="stage" class:inRoom inert={!inRoom || $currentPage !== null}>
+		{#if browser}
+			<IsometricRoom onpage={(page) => ($currentPage = page)} onaction={handleAction} />
+		{/if}
+		{#if inRoom}
+			<button type="button" class="button back" onclick={closeRoom}>Back to the page</button>
+			<HelpButton />
+		{/if}
+	</div>
 
-  <!-- 3D Room - Always Mounted -->
-  <div inert={$currentPage !== null}>
-    <IsometricRoom
-      on:objectClick={handleObjectClick}
-      on:specialAction={handleSpecialAction}
-    />
-    <HelpButton />
-  </div>
+	<div class="page" class:away={inRoom} inert={inRoom}>
+		<SiteNav />
+		<main>
+			<Hero />
+			<div class="travel"></div>
+			<Projects />
+			<div class="travel long"></div>
+			<Story />
+			<div class="travel"></div>
+			<Resume />
+		</main>
+	</div>
 
-  <!-- Content Overlay - Shows on top when page selected -->
-  {#if $currentPage}
-    <PageOverlay />
-  {/if}
-</main>
+	{#if $currentPage}
+		<PageOverlay />
+	{/if}
+</div>
+
+<style>
+	.site {
+		color: var(--snow);
+		font-family: var(--font-body);
+	}
+
+	.stage {
+		position: fixed;
+		inset: 0;
+		height: 100lvh;
+		background: linear-gradient(var(--sky-deep), var(--sky));
+	}
+	.inRoom {
+		z-index: 10;
+		height: 100dvh;
+	}
+
+	.back {
+		position: fixed;
+		z-index: 30;
+		top: 1rem;
+		right: 1rem;
+	}
+
+	/* Clicks and swipes go to the page, and pass through it to nothing: the room only
+	   listens while it is open. */
+	.page {
+		position: relative;
+		transition:
+			opacity 0.35s ease,
+			visibility 0.35s;
+	}
+	.away {
+		visibility: hidden;
+		opacity: 0;
+	}
+
+	/* Empty stretches where the camera travels to the next part */
+	.travel {
+		height: 100svh;
+	}
+	.long {
+		height: 160svh;
+	}
+
+	/* Headings sit on a strip of sky, so they read over any part of the room */
+	.site :global(.strip) {
+		width: fit-content;
+		padding: 0.15em 0.45em 0.05em;
+		background: var(--sky-deep);
+		font-family: var(--font-display);
+		text-wrap: balance;
+	}
+
+	.site :global(.button) {
+		display: inline-block;
+		padding: 0.75rem 1.375rem;
+		border: 0;
+		border-radius: 4px;
+		background: var(--ink);
+		color: var(--snow);
+		font-size: 1.125rem;
+		font-weight: 600;
+		line-height: 1.3;
+		cursor: pointer;
+		transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+	}
+	.site :global(.button.primary) {
+		background: var(--flag-yellow);
+		color: var(--ink);
+	}
+	.site :global(.button:active) {
+		transform: scale(0.97);
+	}
+	.site :global(.button:focus-visible) {
+		outline: 3px solid var(--snow);
+		outline-offset: 3px;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		:global(html) {
+			scroll-behavior: smooth;
+		}
+	}
+</style>

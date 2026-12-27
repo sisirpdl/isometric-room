@@ -14,6 +14,7 @@
 	} from 'three';
 	import { HOTSPOTS, type Hotspot } from '$lib/config/hotspots';
 	import { activeHotspot, showAllHotspots } from '$lib/stores/hotspots';
+	import { stage } from '$lib/stage.svelte';
 
 	interface Props {
 		scene: Object3D;
@@ -227,6 +228,7 @@
 		<button
 			type="button"
 			class="hotspot"
+			class:away={stage.mode !== 'room'}
 			class:open={isOpen(item)}
 			class:dotted={!item.quiet && !visited.has(item.key)}
 			data-side={item.side}
@@ -256,6 +258,11 @@
 		outline: none;
 		/* Clicks reach the 3D object underneath, which is what the visitor is aiming at. */
 		pointer-events: none;
+	}
+
+	/* The tooltips belong to the full-screen room, not to the page around it. */
+	.away {
+		visibility: hidden;
 	}
 
 	.dot {

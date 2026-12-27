@@ -6,10 +6,14 @@
 	import { activeHotspot, showAllHotspots } from '$lib/stores/hotspots';
 	import { HOTSPOTS } from '$lib/config/hotspots';
 	import Hotspots from './Hotspots.svelte';
+	import { ROOM_POSITION, ROOM_TURN } from '$lib/config/room';
+	import { resumePaper } from '$lib/stores/story';
+	import { stage } from '$lib/stage.svelte';
 	import { createEventDispatcher } from 'svelte';
 	import {
 		Box3,
 		Vector3,
+		type AnimationAction,
 		type Intersection,
 		type Mesh,
 		type Object3D,
@@ -18,6 +22,9 @@
 	} from 'three';
 
 	const dispatch = createEventDispatcher();
+
+	/** Adds the tooltips, once the visitor has opened the room. */
+	export let tooltips = false;
 
 	// Configuration: Map object names to page routes
 	const INTERACTIVE_OBJECTS: Record<string, string> = {
@@ -234,6 +241,17 @@
 		if (map) tagObjectAsInteractive(map, { hotspot: 'nepal' });
 	}
 
+	// Scrolling to the end of the page feeds the resume out of the printer
+	$: feedPaper($actions['Cube_0.040Action'], $resumePaper);
+
+	function feedPaper(action: AnimationAction | undefined, amount: number) {
+		if (!action || stage.mode === 'room') return;
+		if (amount === 0 && !action.isRunning() && !action.paused) return;
+		action.play();
+		action.paused = true;
+		action.time = amount * action.getClip().duration * 0.999;
+	}
+
 	// Helper: Rotate around world Y axis (floor plane)
 	function animateRotation(object: Object3D, duration: number = 1000, onComplete?: () => void) {
 		const startTime = performance.now();
@@ -419,13 +437,15 @@
 {#if $gltf}
 	<T
 		is={$gltf.scene}
-		position={[0, -1.2, 0]}
-		rotation={[0, Math.PI / 2 + 0.25, 0]}
+		position={ROOM_POSITION.toArray()}
+		rotation={[0, ROOM_TURN, 0]}
 		onclick={handleClick}
 		onpointermove={handlePointerMove}
 		onpointerleave={handlePointerLeave}
 		onpointermissed={() => ($activeHotspot = null)}
 	>
-		<Hotspots scene={$gltf.scene} onselect={selectHotspot} />
+		{#if tooltips}
+			<Hotspots scene={$gltf.scene} onselect={selectHotspot} />
+		{/if}
 	</T>
 {/if}
