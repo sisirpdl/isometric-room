@@ -27,13 +27,14 @@
 		query: '?url'
 	});
 	const url = (name: string) => pictures[`../../images/places/${name}.webp`];
-	const REST: Place[] = ['himalaya', 'prairie', 'chicago'];
+	const REST: Place[] = ['himalaya', 'prairie', 'rushmore', 'chicago'];
 	const CHANGE_S = 1.1;
 	/** Where the landmark is, from 0 (left) to 1 (right), so tall screens can show it. */
 	const LANDMARK: Partial<Record<Place, number>> = {
 		himalaya: 0.37,
 		nepal: 0.25,
 		prairie: 0.18,
+		rushmore: 0.57,
 		chicago: 0.34
 	};
 

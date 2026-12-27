@@ -4,7 +4,7 @@ import alevelNotes from '$lib/images/apps/alevel-notes.webp';
 /** Words for the one-page story. The full details stay in the pages the room opens. */
 
 /** Landscapes that can stand behind the room. Each is a picture made in Blender. */
-export type Place = 'himalaya' | 'nepal' | 'prairie' | 'chicago';
+export type Place = 'nepal' | 'himalaya' | 'prairie' | 'rushmore' | 'chicago';
 
 export interface Project {
 	title: string;
@@ -112,13 +112,13 @@ export const CHAPTERS: Chapter[] = [
 		when: 'Spring 2026',
 		title: 'Software for schools',
 		text: 'I led a team of four students to replace reading-test spreadsheets with a web app that shows teachers who needs help.',
-		place: 'prairie'
+		place: 'rushmore'
 	},
 	{
 		when: 'Summer 2026, Sioux Falls',
 		title: 'Capital Services',
 		text: 'As a software developer intern, I worked on fraud and rewards systems for card programs with more than a million cardholders.',
-		place: 'prairie',
+		place: 'rushmore',
 		miles: 37
 	},
 	{

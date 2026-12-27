@@ -16,10 +16,19 @@
 			<a href="https://github.com/sisirpdl">GitHub</a>
 		</p>
 	</div>
+	<p class="credit">
+		Mount Rushmore is based on
+		<a
+			href="https://sketchfab.com/3d-models/mt-rushmore-south-dakota-72a2247ea9b04208aad85cec397c4c1d"
+			>Mt Rushmore, South Dakota</a
+		>
+		by jerryfisher, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, changed.
+	</p>
 </section>
 
 <style>
 	section {
+		position: relative;
 		display: flex;
 		align-items: flex-end;
 		height: 170svh;
@@ -59,9 +68,24 @@
 		text-underline-offset: 0.2em;
 	}
 
+	.credit {
+		position: absolute;
+		bottom: 1.25rem;
+		left: clamp(1.5rem, 6vw, 7rem);
+		font-size: 0.875rem;
+		text-shadow: 0 1px 6px rgb(7 21 42 / 0.9);
+		pointer-events: auto;
+	}
+	.credit a {
+		font-weight: 400;
+	}
+
 	@media (max-width: 767px) {
 		section {
-			padding-bottom: 3rem;
+			padding-bottom: 6.5rem;
+		}
+		.credit {
+			right: 1.5rem;
 		}
 	}
 </style>

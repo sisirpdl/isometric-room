@@ -1,5 +1,5 @@
 """Builds and renders two of the landscapes behind the room: himalaya and prairie.
-The clouds, nepal and chicago pictures were made in Blender on a Mac, with other scripts.
+The nepal, rushmore and chicago pictures were made in Blender on a Mac, with other scripts.
 
     pip install bpy numpy pillow
     python blender/landscapes.py <name> <out folder> [scale] [samples]
