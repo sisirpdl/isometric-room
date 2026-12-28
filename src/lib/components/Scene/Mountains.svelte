@@ -31,7 +31,7 @@
 	let monastery: Monastery | undefined;
 	let gone = false;
 
-	const { size, renderer } = useThrelte();
+	const { size, renderer, dpr } = useThrelte();
 	const material = new ShaderMaterial({
 		depthTest: false,
 		depthWrite: false,
@@ -232,9 +232,26 @@
 		view.goHome();
 	});
 
+	/** Draws with fewer dots on a device that cannot keep up. */
+	const SLOW_FRAME_S = 0.045;
+	const FRAMES_WATCHED = 40;
+	const FEWEST_DOTS = 1.25;
+	let watched = 0;
+	let spent = 0;
+	function keepUp(delta: number) {
+		// A long pause means that the page was hidden or still loading
+		if (!shown || !monastery || delta > 0.5) return;
+		spent += delta;
+		if (++watched < FRAMES_WATCHED) return;
+		if (spent / watched > SLOW_FRAME_S && dpr.current > FEWEST_DOTS)
+			dpr.set(Math.max(FEWEST_DOTS, dpr.current * 0.75));
+		watched = spent = 0;
+	}
+
 	const facing = new Matrix4();
 	const sway = { x: 0, y: 0 };
 	useTask((delta) => {
+		keepUp(delta);
 		const step = Math.min(delta, 0.1);
 		const calm = prefersReducedMotion.current;
 		const open = stage.mode === 'room';
