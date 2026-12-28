@@ -65,9 +65,9 @@
 			vec3 look(vec2 uv) {
 				vec3 color = vec3(0.0);
 				if (alive < 1.0) {
-					// The picture was taken straight ahead with a view of 54 by 32 degrees
+					// The picture was taken straight ahead with a view of 62 by 53 degrees
 					vec3 way = facing * vec3((uv * 2.0 - 1.0) * reach, -1.0);
-					vec2 at = way.xy / -way.z / vec2(0.5148, 0.2896) * 0.5 + 0.5;
+					vec2 at = way.xy / -way.z / vec2(0.6, 0.5) * 0.5 + 0.5;
 					color = texture2D(still, clamp(at, 0.002, 0.998)).rgb;
 				}
 				if (alive > 0.0) color = mix(color, texture2D(live, uv).rgb, alive);
@@ -119,6 +119,7 @@
 		.finally(() => onready());
 
 	/** Fingers and mouse buttons that are down on the mountains, by pointer. */
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- nothing on the page is drawn from it
 	const fingers = new Map<number, { x: number; y: number }>();
 	/** How far they moved. A small number still counts as a click. */
 	let travelled = 0;
@@ -231,7 +232,7 @@
 		air.wind.value *= Math.exp(-step * 2.2);
 		if (shown) ready.value = ease(ready.value, 1, 4, step);
 		small.value = narrow ? 1 : 0;
-		words.value = ease(words.value, open ? 0 : 1, 4, step);
+		words.value = ease(words.value, open || view.away ? 0 : 1, 4, step);
 		// Turned to Nepal, the mountains outside come into focus
 		blur.value = ease(blur.value, open && !stage.nepal ? 1 : 0, 3, step);
 

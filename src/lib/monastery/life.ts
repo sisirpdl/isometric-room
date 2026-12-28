@@ -116,35 +116,43 @@ const FLAKE_FRAGMENT = /* glsl */ `
 	}
 `;
 
-/** Snow that keeps falling between the visitor and the monastery. */
+/**
+ * Snow in three layers: a few large soft flakes close by, many in the middle, and fine snow
+ * in front of the far cliffs. Flakes fill the view, not the valley, so none are wasted.
+ */
 export function letItSnow(flakes: number) {
 	const geometry = new BufferGeometry();
-	const places = Array.from({ length: flakes }, (_, i) => [
-		random(i, 1),
-		random(i, 2),
-		// More of them close by, where they are large enough to see
-		random(i, 3) ** 1.6
-	]).flat();
+	const places: number[] = [];
+	const deep: number[] = [];
+	for (let i = 0; i < flakes; i++) {
+		const layer = random(i, 7);
+		places.push(random(i, 1), random(i, 2), random(i, 3));
+		if (layer < 0.05) deep.push(5 + random(i, 4) * 6);
+		else if (layer < 0.42) deep.push(12 + random(i, 4) * 28);
+		else deep.push(40 + random(i, 4) * 75);
+	}
 	geometry.setAttribute('position', new Float32BufferAttribute(places, 3));
+	geometry.setAttribute('deep', new Float32BufferAttribute(deep, 1));
 	const material = new ShaderMaterial({
 		transparent: true,
 		depthWrite: false,
 		uniforms: air,
 		vertexShader: /* glsl */ `
+			attribute float deep;
 			uniform float time, pixels;
 			varying float vShow;
 			void main() {
-				float deep = 6.0 + position.z * 90.0;
-				float speed = 0.7 + 0.6 * fract(position.x * 91.7);
-				float fall = fract(position.y - time * speed / 60.0);
-				vec3 at = vec3((position.x - 0.5) * (30.0 + deep * 1.3), (fall - 0.45) * 60.0, -deep);
-				at.x += sin(time * 0.5 + position.y * 40.0) * 0.7;
+				float speed = 1.1 + 0.9 * position.z;
+				float fall = fract(position.y - time * speed / deep / 2.0);
+				vec3 at = vec3((position.x * 2.1 - 1.0) * deep, (fall * 2.0 - 1.35) * deep, -deep);
+				at.x += sin(time * 0.5 + position.y * 40.0) * (0.5 + deep * 0.01);
 				at.z += cos(time * 0.4 + position.x * 40.0) * 0.5;
 				vec4 seen = modelViewMatrix * vec4(at, 1.0);
 				gl_Position = projectionMatrix * seen;
-				float size = (0.09 + 0.09 * fract(position.x * 37.3)) * pixels * projectionMatrix[1][1] * 0.5;
-				gl_PointSize = clamp(size / -seen.z, 1.2, 14.0);
-				vShow = 0.75 * smoothstep(4.0, 12.0, deep) * smoothstep(0.0, 0.08, fall) * smoothstep(1.0, 0.92, fall);
+				float size = (0.05 + 0.05 * position.z + deep * 0.0006) * pixels * projectionMatrix[1][1] * 0.5;
+				gl_PointSize = clamp(size / -seen.z, 1.3, 16.0);
+				float close = smoothstep(12.0, 5.0, deep);
+				vShow = mix(0.8, 0.4, close) * smoothstep(0.0, 0.05, fall) * smoothstep(1.0, 0.95, fall);
 			}
 		`,
 		fragmentShader: FLAKE_FRAGMENT
@@ -152,6 +160,67 @@ export function letItSnow(flakes: number) {
 	const snow = new Points(geometry, material);
 	snow.frustumCulled = false;
 	return snow;
+}
+
+/** Edges where loose snow now and then slides off: from, to, and how far it falls. */
+const LEDGES: [Vector3, Vector3, number][] = [
+	[new Vector3(-13, -9.5, -66), new Vector3(-9, -9.5, -65), 9],
+	[new Vector3(3.6, -9.6, -67.5), new Vector3(6.6, -9.9, -69), 8],
+	[new Vector3(-29, -5, -75.5), new Vector3(-26, -5, -73.5), 10],
+	[new Vector3(33.5, -2.2, -73.5), new Vector3(36.5, -2.2, -72), 11],
+	[new Vector3(-63, 2.4, -118), new Vector3(-59, 2.4, -119), 12]
+];
+
+/** A little powder that trickles off the cliffs, one ledge after the other. */
+export function powder() {
+	const GRAINS = 220;
+	const at: number[] = [];
+	const luck: number[] = [];
+	LEDGES.forEach(([from, to, drop], ledge) => {
+		for (let i = 0; i < GRAINS; i++) {
+			const seed = ledge * GRAINS + i;
+			at.push(...from.clone().lerp(to, random(seed, 1)).toArray());
+			luck.push(random(seed, 2), drop, ledge * 0.61);
+		}
+	});
+	const geometry = new BufferGeometry();
+	geometry.setAttribute('position', new Float32BufferAttribute(at, 3));
+	geometry.setAttribute('luck', new Float32BufferAttribute(luck, 3));
+	const material = new ShaderMaterial({
+		transparent: true,
+		depthWrite: false,
+		uniforms: air,
+		vertexShader: /* glsl */ `
+			attribute vec3 luck;
+			uniform float time, pixels;
+			varying float vShow;
+			void main() {
+				// Each ledge lets go for four seconds, then rests for nine
+				float age = fract(time / 13.0 + luck.z) * 13.0 - luck.x * 2.2;
+				float gone = clamp(age / 3.2, 0.0, 1.0);
+				vec3 p = position;
+				p.y -= luck.y * gone * gone;
+				p.x += gone * (1.2 + luck.x * 1.6);
+				p.z += gone * (0.8 + fract(luck.x * 17.0));
+				vec4 seen = modelViewMatrix * vec4(p, 1.0);
+				gl_Position = projectionMatrix * seen;
+				float size = (0.3 + (1.2 + 1.4 * fract(luck.x * 31.0)) * gone) * pixels * projectionMatrix[1][1] * 0.5 / -seen.z;
+				gl_PointSize = clamp(size, 1.0, 64.0);
+				vShow = 0.05 * smoothstep(0.0, 0.15, gone) * (1.0 - gone);
+			}
+		`,
+		fragmentShader: /* glsl */ `
+			varying float vShow;
+			void main() {
+				// Very soft grains, so that together they look like dust and not like dots
+				float near = max(0.0, 1.0 - length(gl_PointCoord - 0.5) * 2.0);
+				gl_FragColor = vec4(0.78, 0.7, 0.86, near * near * vShow * 2.0);
+			}
+		`
+	});
+	const grains = new Points(geometry, material);
+	grains.frustumCulled = false;
+	return grains;
 }
 
 /** A handful of snow that flies up where the visitor clicks. */

@@ -1,12 +1,12 @@
 import { Euler, MathUtils } from 'three';
 import { ease } from '$lib/world';
 
-/** Half of what the model's own camera sees, in degrees. Nothing was built outside it. */
-const BUILT = { side: 27.2, up: 16.1 };
-/** How far past that the view may turn before an edge shows. */
-const SPARE = { side: 6.5, up: 7, down: 0.5 };
-/** Where the monastery stands, in degrees. Turning left counts as positive. */
-const MONASTERY = { turn: 3.3, tilt: 5.5 };
+/** What was built, in degrees from straight ahead. Beyond it the scene has no shapes. */
+const BUILT = { left: 36, right: 37.5, up: 27, down: 50 };
+/** Half of what the first screen shows, in degrees. */
+const SEEN = { side: 26.6, up: 15.8, narrow: 19.5 };
+/** Where the window of the room is, in degrees. Turning left counts as positive. */
+const WINDOW = { turn: 4.1, tilt: 6.4 };
 const LARGEST_ZOOM = 3.2;
 const ROOM_ZOOM = 1.5;
 
@@ -14,6 +14,8 @@ const ROOM_ZOOM = 1.5;
 class View {
 	/** What a click would do here, next to the pointer. */
 	label = $state('');
+	/** The visitor looks at something far from the first view, so the words make way. */
+	away = $state(false);
 
 	/** Now, in degrees. */
 	turn = 0;
@@ -28,16 +30,17 @@ class View {
 
 	/** The words cover the left side, so the monastery starts right of the middle. */
 	goHome() {
+		this.away = false;
 		this.goal = this.#narrow
-			? { turn: MONASTERY.turn, tilt: -1, zoom: 1 }
-			: { turn: 5.2, tilt: 0, zoom: 1.06 };
+			? { turn: 3.3, tilt: -6, zoom: 1 }
+			: { turn: 5.2, tilt: -1.5, zoom: 1.06 };
 	}
 
 	resize(aspect: number, narrow: boolean) {
 		const { degToRad } = MathUtils;
 		this.tall = Math.min(
-			Math.tan(degToRad(BUILT.up - 0.3)),
-			Math.tan(degToRad(BUILT.side - 0.6)) / aspect
+			Math.tan(degToRad(narrow ? SEEN.narrow : SEEN.up)),
+			Math.tan(degToRad(SEEN.side)) / aspect
 		);
 		this.wide = this.tall * aspect;
 		if (this.#narrow === narrow) return;
@@ -47,13 +50,20 @@ class View {
 	}
 
 	/** Keeps the view on what was built. Closer up, there is more room to look around. */
-	#limits(zoom: number) {
-		const side = MathUtils.radToDeg(Math.atan(this.wide / zoom));
-		const up = MathUtils.radToDeg(Math.atan(this.tall / zoom));
+	#limits(zoom: number, tilt: number) {
+		const { radToDeg, degToRad } = MathUtils;
+		const [wide, tall] = [this.wide / zoom, this.tall / zoom];
+		const up = radToDeg(Math.atan(tall));
+		const high = Math.max(0, BUILT.up - up);
+		const low = Math.min(0, up - BUILT.down);
+		// Looking up or down, the corners of the picture reach further to the side
+		const steep = degToRad(Math.abs(MathUtils.clamp(tilt, low, high)));
+		const side = radToDeg(Math.atan(wide / (Math.cos(steep) - tall * Math.sin(steep))));
 		return {
-			turn: Math.max(0, BUILT.side + SPARE.side - side),
-			high: Math.max(0, BUILT.up + SPARE.up - up),
-			low: Math.min(0, up - BUILT.up - SPARE.down)
+			left: Math.max(0, BUILT.left - side),
+			right: Math.max(0, BUILT.right - side),
+			high,
+			low
 		};
 	}
 
@@ -66,8 +76,9 @@ class View {
 	look(turn: number, tilt: number, zoom = this.goal.zoom) {
 		const { clamp } = MathUtils;
 		zoom = clamp(zoom, 1, LARGEST_ZOOM);
-		const { turn: side, high, low } = this.#limits(zoom);
-		this.goal = { turn: clamp(turn, -side, side), tilt: clamp(tilt, low, high), zoom };
+		const { left, right, high, low } = this.#limits(zoom, tilt);
+		this.goal = { turn: clamp(turn, -right, left), tilt: clamp(tilt, low, high), zoom };
+		this.away = zoom > 1.5 || this.goal.tilt < -14;
 	}
 
 	/** Zooms on the point under the pointer. `x` and `y` go from -1 to 1 across the screen. */
@@ -89,11 +100,12 @@ class View {
 
 	/** How far the view is turned within its limits, from -1 to 1. */
 	get share() {
-		return this.turn / Math.max(1, this.#limits(this.zoom).turn);
+		const { left, right } = this.#limits(this.zoom, this.tilt);
+		return MathUtils.clamp(this.turn / Math.max(6, this.turn > 0 ? left : right), -1, 1);
 	}
 
 	update(delta: number, roomOpen: boolean, instant: boolean) {
-		const goal = roomOpen ? { ...MONASTERY, zoom: ROOM_ZOOM } : this.goal;
+		const goal = roomOpen ? { ...WINDOW, zoom: ROOM_ZOOM } : this.goal;
 		const speed = instant ? 1000 : roomOpen ? 2 : 7;
 		this.turn = ease(this.turn, goal.turn, speed, delta);
 		this.tilt = ease(this.tilt, goal.tilt, speed, delta);

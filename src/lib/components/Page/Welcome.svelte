@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { isSceneLoading, sceneProgress } from '$lib/stores/loading';
+	import { view } from '$lib/monastery/view.svelte';
 	import { stage } from '$lib/stage.svelte';
 
 	const percent = $derived(Math.round($sceneProgress * 100));
@@ -13,15 +14,19 @@
 	});
 </script>
 
-<main class:hidden={stage.mode === 'room'} inert={stage.mode === 'room'}>
+<main class:away={view.away} class:hidden={stage.mode === 'room'} inert={stage.mode === 'room'}>
 	<h1>Namaste, I'm Shishir.</h1>
 	<p>Software developer based in the USA.</p>
 	<button type="button" class="button primary" aria-busy={stage.waiting} onclick={open}>
 		{stage.waiting ? `Opening my room, ${percent}%` : 'Explore my room'}
 	</button>
 	<p class="hint">
-		<span class="mouse">Drag to look around, scroll to zoom, and ring the bell.</span>
-		<span class="touch">Drag to look around, pinch to zoom, and tap the monastery.</span>
+		<span class="mouse"
+			>Drag to look around, also down the cliff. Scroll to zoom, and ring the bell.</span
+		>
+		<span class="touch"
+			>Drag to look around, also down the cliff. Pinch to zoom, and tap the bell.</span
+		>
 	</p>
 </main>
 
@@ -46,6 +51,16 @@
 	}
 	.hidden {
 		visibility: hidden;
+		opacity: 0;
+	}
+
+	h1,
+	p {
+		transition: opacity 0.35s ease;
+	}
+	/* The button stays, so the room is always one click away */
+	.away h1,
+	.away p {
 		opacity: 0;
 	}
 

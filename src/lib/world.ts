@@ -6,7 +6,9 @@ export const world = {
 	/** Snow falling in the room, 0 to 1. */
 	snow: 0,
 	/** 0 while the room is out of sight, 1 once it is open. */
-	open: 0
+	open: 0,
+	/** Where the room's window in the monastery is on the screen, from -1 to 1. */
+	window: { x: 0, y: 0.1 }
 };
 
 export const smoothstep = (from: number, to: number, value: number) => {
