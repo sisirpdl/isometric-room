@@ -44,7 +44,8 @@
 	let isNarrow = $state(false);
 	let touring = $state(false);
 	const allOpen = $derived($showAllHotspots && !isNarrow);
-	const isOpen = (item: Item) => $activeHotspot === item.key || (allOpen && !item.quiet);
+	const isOpen = (item: Item) =>
+		!stage.away && ($activeHotspot === item.key || (allOpen && !item.quiet));
 
 	/** Keeps an open tooltip inside the screen. */
 	function keepOnScreen(label: HTMLElement) {
