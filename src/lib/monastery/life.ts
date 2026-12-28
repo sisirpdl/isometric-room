@@ -173,7 +173,7 @@ const LEDGES: [Vector3, Vector3, number][] = [
 
 /** A little powder that trickles off the cliffs, one ledge after the other. */
 export function powder() {
-	const GRAINS = 220;
+	const GRAINS = 110;
 	const at: number[] = [];
 	const luck: number[] = [];
 	LEDGES.forEach(([from, to, drop], ledge) => {
@@ -200,13 +200,13 @@ export function powder() {
 				float gone = clamp(age / 3.2, 0.0, 1.0);
 				vec3 p = position;
 				p.y -= luck.y * gone * gone;
-				p.x += gone * (1.2 + luck.x * 1.6);
+				p.x += gone * (0.6 + luck.x * 3.4);
 				p.z += gone * (0.8 + fract(luck.x * 17.0));
 				vec4 seen = modelViewMatrix * vec4(p, 1.0);
 				gl_Position = projectionMatrix * seen;
 				float size = (0.3 + (1.2 + 1.4 * fract(luck.x * 31.0)) * gone) * pixels * projectionMatrix[1][1] * 0.5 / -seen.z;
 				gl_PointSize = clamp(size, 1.0, 64.0);
-				vShow = 0.05 * smoothstep(0.0, 0.15, gone) * (1.0 - gone);
+				vShow = 0.045 * smoothstep(0.0, 0.15, gone) * (1.0 - gone);
 			}
 		`,
 		fragmentShader: /* glsl */ `
@@ -214,7 +214,7 @@ export function powder() {
 			void main() {
 				// Very soft grains, so that together they look like dust and not like dots
 				float near = max(0.0, 1.0 - length(gl_PointCoord - 0.5) * 2.0);
-				gl_FragColor = vec4(0.78, 0.7, 0.86, near * near * vShow * 2.0);
+				gl_FragColor = vec4(0.5, 0.42, 0.8, near * near * vShow * 2.0);
 			}
 		`
 	});
