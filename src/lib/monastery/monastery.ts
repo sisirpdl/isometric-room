@@ -1,5 +1,7 @@
 import {
 	Box3,
+	BufferGeometry,
+	Group,
 	HalfFloatType,
 	MathUtils,
 	Mesh,
@@ -13,20 +15,29 @@ import {
 	Sphere,
 	TextureLoader,
 	Vector2,
+	Vector3,
 	WebGLRenderTarget,
+	type Material,
 	type Object3D,
 	type Texture,
 	type WebGLRenderer
 } from 'three';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { ease } from '$lib/world';
-import { air, birds, hangFlags, lampGlow, letItSnow, snowPuff } from './life';
+import { ease, world } from '$lib/world';
+import { air, birds, hangFlags, lampGlow, letItSnow, looseSnow, powder, snowPuff } from './life';
+import { loadPictures, projected } from './pictures';
+import scene from './scene.json';
 import skyUrl from './sky.webp';
 import type { view as View } from './view.svelte';
+import { People } from './walkers';
 
-/** The model only has what a camera can see within 5 m to each side of the middle. */
-const WALK_M = 4.6;
+/** The model only has what a camera can see within 4.6 m to each side of the middle. */
+const WALK_M = 4.4;
+/** The brightest window of the monastery. The room lives behind it. */
+const WINDOW = new Vector3(-6.3, 10.2, -87.5);
+/** How close to the bell a tap counts, as a share of the screen's height. */
+const BELL_REACH = 0.05;
 const LARGEST_PICTURE = 1440;
 /** Behind the room the picture is out of focus, so a small one is enough. */
 const BLURRED_PICTURE = 360;
@@ -34,7 +45,8 @@ const BLURRED_PICTURE = 360;
 export type Touch = 'bell' | 'lamps' | 'snow';
 
 interface House {
-	mesh: Mesh;
+	name: string;
+	meshes: Mesh[];
 	lamps: { value: number };
 	glow: ReturnType<typeof lampGlow>;
 	on: boolean;
@@ -47,6 +59,11 @@ export class Monastery {
 	private scene = new Scene();
 	private sky: Mesh;
 	private houses: House[] = [];
+	private people: People;
+	private bell = new Group();
+	private bellAt = new Vector3().fromArray(scene.moving.Bell);
+	private window = lampGlow();
+	private point = new Vector3();
 	private puff = snowPuff();
 	private ray = new Raycaster();
 	private screen = new Vector2();
@@ -54,6 +71,7 @@ export class Monastery {
 	constructor(
 		private model: Object3D,
 		sky: Texture,
+		pictures: Map<string, Texture>,
 		small: boolean
 	) {
 		// A strip of sky, 110 degrees wide, that follows the camera as if it were endlessly far away
@@ -70,41 +88,92 @@ export class Monastery {
 		sky.colorSpace = SRGBColorSpace;
 		this.sky = new Mesh(dome, new MeshBasicMaterial({ map: sky, depthWrite: false }));
 		this.sky.renderOrder = -1;
+		const doors = { shrine: { left: [], right: [] }, house: { left: [], right: [] } } as Record<
+			'shrine' | 'house',
+			{ left: Object3D[]; right: Object3D[] }
+		>;
+		const shapes = {} as Record<string, BufferGeometry>;
+		const meshes: Mesh[] = [];
 		model.traverse((object) => {
-			if (!(object instanceof Mesh)) return;
-			if (small) shrink(object.material.map);
-			if (/^(House|Farm|Monastery)/.test(object.name)) this.addLamps(object);
+			if (object instanceof Mesh) meshes.push(object);
 		});
-		this.scene.add(model, this.sky, hangFlags(), birds(), letItSnow(small ? 500 : 1100));
-		this.scene.add(this.puff.puff);
+		for (const mesh of meshes) {
+			// Every shape is named after what it is and the picture that colours it
+			const picture = (mesh.material as Material).name;
+			const map = pictures.get(picture);
+			const name = map ? mesh.name.replace(picture, '') : mesh.name;
+			if (!map) {
+				mesh.geometry.computeVertexNormals();
+				shapes[name] = mesh.geometry;
+				mesh.removeFromParent();
+				continue;
+			}
+			mesh.userData.name = name;
+			if (/^(House|Monastery)/.test(name))
+				this.addLamps(name, mesh, picture, map, pictures.get(`${picture}_lamp`));
+			else {
+				const kind =
+					name === 'cards'
+						? 'leaves'
+						: name === 'Lake'
+							? 'lake'
+							: name === 'Stream'
+								? 'stream'
+								: 'plain';
+				mesh.material = projected(picture, kind, map);
+			}
+			if (name === 'Bell') hinge(mesh, scene.moving.Bell, this.bell);
+			if (name === 'Door_L') doors.shrine.left.push(hinge(mesh, scene.moving.Door_L));
+			if (name === 'Door_R') doors.shrine.right.push(hinge(mesh, scene.moving.Door_R));
+			if (name === 'Door_L2') doors.house.left.push(hinge(mesh, scene.moving.Door_L2));
+			if (name === 'Door_R2') doors.house.right.push(hinge(mesh, scene.moving.Door_R2));
+		}
+		this.houses.forEach((house) => this.addGlow(house));
+		this.people = new People(
+			{
+				monk: shapes.Monk,
+				porter: shapes.Porter_All,
+				dog: shapes.Dog_All,
+				leopard: shapes.Cat_All
+			},
+			doors
+		);
+		this.window.position.copy(WINDOW);
+		// The light spills over the wall and the roof around the window
+		this.window.material.depthTest = false;
+		this.scene.add(model, this.sky, this.people.group, hangFlags(), birds(), powder());
+		this.scene.add(...looseSnow(), letItSnow(small ? 800 : 1500), this.puff.puff, this.window);
 	}
 
-	/** Lets the windows of a house shine or go dark. Their light is part of the painted texture. */
-	private addLamps(mesh: Mesh) {
-		const lamps = { value: 1 };
-		const material = (mesh.material as MeshBasicMaterial).clone();
-		material.onBeforeCompile = (shader) => {
-			shader.uniforms.lamps = lamps;
-			shader.fragmentShader = shader.fragmentShader
-				.replace('void main() {', 'uniform float lamps;\nvoid main() {')
-				.replace(
-					'#include <map_fragment>',
-					/* glsl */ `#include <map_fragment>
-					vec3 paint = diffuseColor.rgb;
-					float window = smoothstep(0.45, 0.8, paint.r)
-						* smoothstep(0.55, 0.35, paint.b / max(paint.r, 0.01))
-						* smoothstep(0.22, 0.32, paint.g / max(paint.r, 0.01));
-					diffuseColor.rgb *= mix(1.0, lamps, window);`
-				);
-		};
-		mesh.material = material;
-		const around = new Box3().setFromObject(mesh).getBoundingSphere(new Sphere());
-		const glow = lampGlow();
+	/** Lets the windows of a house shine or go dark. Their light is a picture of its own. */
+	private addLamps(name: string, mesh: Mesh, picture: string, map: Texture, lit?: Texture) {
+		let house = this.houses.find((each) => each.name === name);
+		if (!house) {
+			house = { name, meshes: [], lamps: { value: 0 }, glow: lampGlow(), on: false };
+			this.houses.push(house);
+		}
+		house.meshes.push(mesh);
+		mesh.material = projected(picture, 'house', map, lit, house.lamps);
+	}
+
+	private addGlow({ meshes, glow }: House) {
+		const box = new Box3();
+		meshes.forEach((mesh) => box.expandByObject(mesh));
+		const around = box.getBoundingSphere(new Sphere());
 		glow.position.copy(around.center);
 		glow.position.z += around.radius * 0.6;
 		glow.scale.setScalar(around.radius * 2.4);
 		this.scene.add(glow);
-		this.houses.push({ mesh, lamps, glow, on: false });
+	}
+
+	/** The bell is small, so a tap next to it counts too. */
+	private nearBell(x: number, y: number) {
+		const { point, camera } = this;
+		point
+			.copy(this.bellAt)
+			.setY(this.bellAt.y - 0.9)
+			.project(camera);
+		return Math.hypot((point.x - x) * camera.aspect, point.y - y) / 2 < BELL_REACH;
 	}
 
 	/** What the visitor would touch at a point on the screen, from -1 to 1. */
@@ -115,27 +184,22 @@ export class Monastery {
 
 	/** Cheap enough to ask while the mouse moves, because it only looks at the buildings. */
 	whatIsAt(x: number, y: number): Touch | undefined {
-		const name = this.hit(
-			x,
-			y,
-			this.houses.map(({ mesh }) => mesh)
-		)?.object.name;
-		if (name) return name === 'Monastery' ? 'bell' : 'lamps';
+		if (this.nearBell(x, y)) return 'bell';
+		const meshes = this.houses.flatMap((house) => house.meshes);
+		if (this.hit(x, y, meshes)) return 'lamps';
 	}
 
 	touch(x: number, y: number): Touch | undefined {
+		if (this.nearBell(x, y)) {
+			air.bell.value = 0;
+			return 'bell';
+		}
 		const hit = this.hit(x, y, [this.model]);
 		if (!hit) return;
-		const house = this.houses.find(({ mesh }) => mesh === hit.object);
-		if (house && hit.object.name !== 'Monastery') {
+		const house = this.houses.find(({ meshes }) => meshes.includes(hit.object as Mesh));
+		if (house) {
 			house.on = !house.on;
 			return 'lamps';
-		}
-		if (house) {
-			air.bell.value = 0;
-			// The monks light every lamp
-			this.houses.forEach((each) => (each.on = true));
-			return 'bell';
 		}
 		this.puff.throwAt(hit.point);
 		return 'snow';
@@ -169,11 +233,23 @@ export class Monastery {
 		this.sky.position.copy(camera.position);
 
 		for (const { lamps, glow, on } of this.houses) {
-			lamps.value = ease(lamps.value, on ? 2.6 : 1, 6, delta);
+			lamps.value = ease(lamps.value, on ? 1 : 0, 6, delta);
 			glow.material.uniforms.on.value = ease(glow.material.uniforms.on.value, on ? 1 : 0, 6, delta);
 			glow.visible = glow.material.uniforms.on.value > 0.01;
 		}
 		this.puff.update(delta);
+		this.people.update(air.time.value);
+		const rung = air.bell.value;
+		this.bell.rotation.z = rung < 12 ? Math.sin(rung * 4.2) * 0.3 * Math.exp(-rung * 0.35) : 0;
+
+		// The room comes out of this window, and goes back into it
+		this.point.copy(WINDOW).project(camera);
+		world.window.x = this.point.x;
+		world.window.y = this.point.y;
+		const shine = world.open > 0 && world.open < 1 ? Math.sin(world.open * Math.PI) ** 0.5 : 0;
+		this.window.material.uniforms.on.value = shine * 2.4;
+		this.window.visible = shine > 0;
+		this.window.scale.setScalar(9);
 
 		const before = renderer.getRenderTarget();
 		renderer.setRenderTarget(this.target);
@@ -187,24 +263,19 @@ export class Monastery {
 		this.scene.traverse((object) => {
 			if (!(object instanceof Mesh || object instanceof Points)) return;
 			object.geometry.dispose();
-			object.material.map?.dispose();
+			(object.material.map ?? object.material.uniforms?.map?.value)?.dispose();
 			object.material.dispose();
 		});
 	}
 }
 
-const shrunk = new WeakSet<Texture>();
-/** Halves a texture before it reaches the graphics card, so phones need a quarter of the memory. */
-function shrink(texture: Texture | null) {
-	if (!texture || shrunk.has(texture)) return;
-	shrunk.add(texture);
-	const image = texture.image as ImageBitmap | HTMLImageElement;
-	const canvas = document.createElement('canvas');
-	canvas.width = image.width / 2;
-	canvas.height = image.height / 2;
-	canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
-	texture.image = canvas;
-	if ('close' in image) image.close();
+/** Moves a shape under a joint, so that turning the joint swings it. */
+function hinge(mesh: Mesh, at: number[], joint = new Group()) {
+	mesh.parent?.add(joint);
+	joint.position.fromArray(at);
+	mesh.position.fromArray(at).negate();
+	joint.add(mesh);
+	return joint;
 }
 
 export async function loadMonastery(small: boolean) {
@@ -212,11 +283,12 @@ export async function loadMonastery(small: boolean) {
 		'https://www.gstatic.com/draco/versioned/decoders/1.5.6/'
 	);
 	try {
-		const [gltf, sky] = await Promise.all([
+		const [gltf, sky, pictures] = await Promise.all([
 			new GLTFLoader().setDRACOLoader(draco).loadAsync('/models/monastery.glb'),
-			new TextureLoader().loadAsync(skyUrl)
+			new TextureLoader().loadAsync(skyUrl),
+			loadPictures(small)
 		]);
-		return new Monastery(gltf.scene, sky, small);
+		return new Monastery(gltf.scene, sky, pictures, small);
 	} finally {
 		draco.dispose();
 	}

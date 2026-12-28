@@ -14,8 +14,6 @@ export interface Shot {
 	height: number;
 	/** How far away the camera stands. Anything closer to it is not drawn. */
 	distance: number;
-	/** How far up the target sits. 0 is the middle, 1 is a full screen up. */
-	up?: number;
 }
 
 export const POSTER = {
@@ -33,8 +31,8 @@ export const ROOM: Shot = {
 	distance: 8
 };
 
-/** The closed room waits below the edge of the screen. */
-export const CLOSED: Shot = { ...ROOM, turn: -80, up: -1.2 };
+/** The closed room is as small as the window of the monastery that it lives behind. */
+export const CLOSED: Shot = { ...ROOM, turn: -125, width: 420, height: 230 };
 
 /** Turned towards the map and the mountain poster. */
 export const NEPAL: Shot = { ...ROOM, turn: -10, tilt: 9 };

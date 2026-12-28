@@ -1,5 +1,7 @@
 <script lang="ts">
+	import Socials from '$lib/components/UI/Socials.svelte';
 	import { isSceneLoading, sceneProgress } from '$lib/stores/loading';
+	import { view } from '$lib/monastery/view.svelte';
 	import { stage } from '$lib/stage.svelte';
 
 	const percent = $derived(Math.round($sceneProgress * 100));
@@ -13,15 +15,22 @@
 	});
 </script>
 
-<main class:hidden={stage.mode === 'room'} inert={stage.mode === 'room'}>
+<main class:away={view.away} class:hidden={stage.mode === 'room'} inert={stage.mode === 'room'}>
 	<h1>Namaste, I'm Shishir.</h1>
 	<p>Software developer based in the USA.</p>
-	<button type="button" class="button primary" aria-busy={stage.waiting} onclick={open}>
-		{stage.waiting ? `Opening my room, ${percent}%` : 'Explore my room'}
-	</button>
+	<div class="row">
+		<button type="button" class="button primary" aria-busy={stage.waiting} onclick={open}>
+			{stage.waiting ? `Opening my room, ${percent}%` : 'Explore my room'}
+		</button>
+		<div class="socials"><Socials /></div>
+	</div>
 	<p class="hint">
-		<span class="mouse">Drag to look around, scroll to zoom, and ring the bell.</span>
-		<span class="touch">Drag to look around, pinch to zoom, and tap the monastery.</span>
+		<span class="mouse"
+			>Drag to look around, also down the cliff. Scroll to zoom, and ring the bell.</span
+		>
+		<span class="touch"
+			>Drag to look around, also down the cliff. Pinch to zoom, and tap the bell.</span
+		>
 	</p>
 </main>
 
@@ -49,6 +58,16 @@
 		opacity: 0;
 	}
 
+	h1,
+	p {
+		transition: opacity 0.35s ease;
+	}
+	/* The button stays, so the room is always one click away */
+	.away h1,
+	.away p {
+		opacity: 0;
+	}
+
 	h1 {
 		max-width: 8.5em;
 		font-family: var(--font-display);
@@ -61,8 +80,15 @@
 		font-size: clamp(1.25rem, 1.7vw, 1.5rem);
 		line-height: 1.4;
 	}
-	button {
+	.row {
 		margin-top: 1.75rem;
+	}
+	.socials {
+		position: absolute;
+		right: 1.25rem;
+		bottom: 1rem;
+	}
+	button {
 		pointer-events: auto;
 		text-shadow: none;
 		font-variant-numeric: tabular-nums;
@@ -92,8 +118,17 @@
 		p {
 			margin-top: 0.75rem;
 		}
-		button {
+		/* The logos stand next to the button, because the hint fills the last lines */
+		.row {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			width: 100%;
 			margin-top: 1.25rem;
+		}
+		.socials {
+			position: static;
+			margin-right: -0.625rem;
 		}
 	}
 </style>

@@ -11,7 +11,7 @@
 	import { world } from '$lib/world';
 
 	const OPEN_S = 1.9;
-	const CLOSE_S = 1.1;
+	const CLOSE_S = 1.5;
 	const HOME_S = 1.1;
 	const NEPAL_S = 1.8;
 
@@ -23,7 +23,8 @@
 		/** Logarithm of the zoom, because zooming feels even when it multiplies. */
 		zoom: number;
 		distance: number;
-		up: number;
+		/** 0 in the middle of the screen, 1 on the window of the monastery. */
+		away: number;
 	}
 
 	const { size } = useThrelte();
@@ -54,7 +55,7 @@
 			tilt: MathUtils.degToRad(shot.tilt),
 			zoom: Math.log(Math.min(width / shot.width, height / shot.height)),
 			distance: shot.distance,
-			up: shot.up ?? 0
+			away: shot === CLOSED ? 1 : 0
 		};
 	}
 
@@ -66,7 +67,7 @@
 			tilt: lerp(a.tilt, b.tilt, t),
 			zoom: lerp(a.zoom, b.zoom, t),
 			distance: lerp(a.distance, b.distance, t),
-			up: lerp(a.up, b.up, t)
+			away: lerp(a.away, b.away, t)
 		};
 	}
 
@@ -81,7 +82,12 @@
 		);
 		right.crossVectors(up, direction).normalize();
 		above.crossVectors(direction, right);
-		center.copy(pose.target).addScaledVector(above, (-pose.up * size.current.height) / zoom);
+		// Small, it sits on the window. Growing, it comes to the middle
+		const { width, height } = size.current;
+		center
+			.copy(pose.target)
+			.addScaledVector(right, (-pose.away * world.window.x * width) / 2 / zoom)
+			.addScaledVector(above, (-pose.away * world.window.y * height) / 2 / zoom);
 		camera.position.copy(center).addScaledVector(direction, pose.distance);
 		camera.lookAt(center);
 		camera.zoom = zoom;
@@ -103,7 +109,7 @@
 			tilt: Math.asin(direction.y / distance),
 			zoom: Math.log(camera.zoom),
 			distance,
-			up: 0
+			away: 0
 		};
 	}
 
