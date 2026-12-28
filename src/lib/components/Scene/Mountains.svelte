@@ -74,8 +74,22 @@
 				return color;
 			}
 
+			/** Brings out the edges in the pictures, which are a little softer than the screen. */
+			vec3 sharpen(vec3 color) {
+				const vec3 LIGHT = vec3(0.3, 0.6, 0.1);
+				vec2 texel = 1.0 / vec2(textureSize(live, 0));
+				vec3 around = texture2D(live, vUv + texel * vec2(1.0, 0.4)).rgb;
+				around += texture2D(live, vUv + texel * vec2(-0.4, 1.0)).rgb;
+				around += texture2D(live, vUv + texel * vec2(-1.0, -0.4)).rgb;
+				around += texture2D(live, vUv + texel * vec2(0.4, -1.0)).rgb;
+				float soft = dot(around, LIGHT) * 0.25;
+				float edge = (dot(color, LIGHT) - soft) / (soft + 0.03);
+				return color * (1.0 + clamp(edge * 0.9, -0.3, 0.3));
+			}
+
 			void main() {
 				vec3 color = look(vUv);
+				if (alive >= 1.0 && blur < 0.01) color = sharpen(color);
 				if (blur > 0.01) {
 					for (int i = 1; i < 24; i++) {
 						float way = float(i) * 2.39996;
@@ -108,7 +122,7 @@
 
 	async function build() {
 		const { loadMonastery } = await import('$lib/monastery/monastery');
-		// Phones and tablets get smaller textures, because they have less memory
+		// Phones and tablets have less memory, so some textures are smaller there
 		const built = await loadMonastery(matchMedia('(pointer: coarse)').matches);
 		if (gone) return built.dispose();
 		monastery = built;
@@ -212,7 +226,10 @@
 		return () => window.removeEventListener('wheel', zoom);
 	});
 	$effect(() => {
-		if (stage.mode === 'room') view.label = '';
+		if (stage.mode !== 'room') return;
+		view.label = '';
+		// Whoever closes the room sees it go back into the shrine
+		view.goHome();
 	});
 
 	const facing = new Matrix4();

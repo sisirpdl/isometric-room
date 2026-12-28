@@ -34,11 +34,12 @@ import { People } from './walkers';
 
 /** The model only has what a camera can see within 4.6 m to each side of the middle. */
 const WALK_M = 4.4;
-/** The brightest window of the monastery. The room lives behind it. */
-const WINDOW = new Vector3(-6.3, 10.2, -87.5);
+/** The small room at the bottom left of the main shrine. Shishir's room lives behind it. */
+const WINDOW = new Vector3(-11.4, 3.9, -90);
 /** How close to the bell a tap counts, as a share of the screen's height. */
 const BELL_REACH = 0.05;
-const LARGEST_PICTURE = 1440;
+/** The most pixels the mountains are drawn with. An upright phone stays below it, so it is sharp. */
+const MOST_PIXELS = 3.4e6;
 /** Behind the room the picture is out of focus, so a small one is enough. */
 const BLURRED_PICTURE = 360;
 
@@ -214,7 +215,8 @@ export class Monastery {
 		blurred: boolean
 	) {
 		const { width, height } = renderer.getDrawingBufferSize(this.screen);
-		const tall = Math.min(blurred ? BLURRED_PICTURE : LARGEST_PICTURE, height);
+		const most = Math.round(Math.sqrt((MOST_PIXELS * height) / width));
+		const tall = Math.min(blurred ? BLURRED_PICTURE : most, height);
 		const wide = Math.round((tall * width) / height);
 		if (this.target.height !== tall || this.target.width !== wide) this.target.setSize(wide, tall);
 		air.pixels.value = tall;
@@ -249,7 +251,7 @@ export class Monastery {
 		const shine = world.open > 0 && world.open < 1 ? Math.sin(world.open * Math.PI) ** 0.5 : 0;
 		this.window.material.uniforms.on.value = shine * 2.4;
 		this.window.visible = shine > 0;
-		this.window.scale.setScalar(9);
+		this.window.scale.setScalar(7);
 
 		const before = renderer.getRenderTarget();
 		renderer.setRenderTarget(this.target);

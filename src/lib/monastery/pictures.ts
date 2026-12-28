@@ -141,15 +141,20 @@ export function projected(
 	});
 }
 
-/** Loads every picture. Phones get them at half the size, which takes a quarter of the memory. */
+/**
+ * Loads every picture. Half the size takes a quarter of the memory. Phones get the pictures from
+ * the sides that small, because those only fill gaps. Phones with little memory get them all so.
+ */
 export async function loadPictures(small: boolean) {
+	const { deviceMemory = 8 } = navigator as Navigator & { deviceMemory?: number };
 	const loader = new TextureLoader();
 	const pictures = await Promise.all(
 		Object.entries(urls).map(async ([path, url]) => {
 			const texture = await loader.loadAsync(url);
 			const name = path.match(/(\w+)\.webp$/)![1];
 			const picture = texture.image as HTMLImageElement;
-			if (small && picture.width > 900) {
+			const fromSide = /_[lr]$/.test(name);
+			if (small && picture.width > 900 && (fromSide || deviceMemory < 4)) {
 				const canvas = document.createElement('canvas');
 				canvas.width = picture.width / 2;
 				canvas.height = picture.height / 2;

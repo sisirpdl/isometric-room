@@ -16,14 +16,8 @@
 </script>
 
 <main class:away={view.away} class:hidden={stage.mode === 'room'} inert={stage.mode === 'room'}>
-	<h1>Namaste, I'm Shishir.</h1>
+	<h1>Hi,<br />I am Shishir.</h1>
 	<p>Software developer based in the USA.</p>
-	<div class="row">
-		<button type="button" class="button primary" aria-busy={stage.waiting} onclick={open}>
-			{stage.waiting ? `Opening my room, ${percent}%` : 'Explore my room'}
-		</button>
-		<div class="socials"><Socials /></div>
-	</div>
 	<p class="hint">
 		<span class="mouse"
 			>Drag to look around, also down the cliff. Scroll to zoom, and ring the bell.</span
@@ -32,6 +26,12 @@
 			>Drag to look around, also down the cliff. Pinch to zoom, and tap the bell.</span
 		>
 	</p>
+	<div class="corner">
+		<button type="button" class="button primary" aria-busy={stage.waiting} onclick={open}>
+			{stage.waiting ? `Opening my room, ${percent}%` : 'Explore my room'}
+		</button>
+		<Socials />
+	</div>
 </main>
 
 <style>
@@ -49,22 +49,29 @@
 		text-shadow:
 			0 0 2px rgb(20 12 36 / 0.8),
 			0 1px 16px rgb(20 12 36 / 0.8);
-		transition:
-			opacity 0.35s ease,
-			visibility 0.35s;
+		transition: visibility 0.35s;
 	}
 	.hidden {
 		visibility: hidden;
-		opacity: 0;
 	}
 
+	/* After the room closes, the words wait until it is back in the shrine behind them */
 	h1,
 	p {
-		transition: opacity 0.35s ease;
+		transition: opacity 0.35s ease 1.3s;
 	}
 	/* The button stays, so the room is always one click away */
 	.away h1,
-	.away p {
+	.away p,
+	.hidden h1,
+	.hidden p {
+		opacity: 0;
+		transition-delay: 0s;
+	}
+	.corner {
+		transition: opacity 0.35s ease;
+	}
+	.hidden .corner {
 		opacity: 0;
 	}
 
@@ -80,13 +87,14 @@
 		font-size: clamp(1.25rem, 1.7vw, 1.5rem);
 		line-height: 1.4;
 	}
-	.row {
-		margin-top: 1.75rem;
-	}
-	.socials {
+	.corner {
 		position: absolute;
 		right: 1.25rem;
 		bottom: 1rem;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 0.5rem;
 	}
 	button {
 		pointer-events: auto;
@@ -118,17 +126,10 @@
 		p {
 			margin-top: 0.75rem;
 		}
-		/* The logos stand next to the button, because the hint fills the last lines */
-		.row {
-			display: flex;
-			align-items: center;
-			justify-content: space-between;
-			width: 100%;
-			margin-top: 1.25rem;
-		}
-		.socials {
+		.corner {
 			position: static;
-			margin-right: -0.625rem;
+			align-self: stretch;
+			margin-top: 1.25rem;
 		}
 	}
 </style>
