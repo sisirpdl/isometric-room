@@ -93,3 +93,33 @@ export function sayNamaste() {
 	speechSynthesis.cancel();
 	speechSynthesis.speak(words);
 }
+
+/** A large temple bell: a few tones that do not quite fit together, and fade one by one. */
+export function ringBell() {
+	const ctx = audio();
+	const now = ctx.currentTime;
+	const volume = new GainNode(ctx, { gain: 0.2 });
+	volume.connect(ctx.destination);
+	const TONES = [
+		[0.5, 0.8, 7],
+		[1, 1, 5.5],
+		[1.19, 0.5, 4],
+		[1.5, 0.35, 3],
+		[2, 0.45, 2.6],
+		[2.74, 0.25, 1.6],
+		[4.1, 0.16, 0.8]
+	];
+	for (const [pitch, level, seconds] of TONES) {
+		// Two tones a hair apart make the slow beating of a real bell
+		for (const apart of [-0.35, 0.35]) {
+			const tone = new OscillatorNode(ctx, { frequency: 196 * pitch + apart });
+			const envelope = new GainNode(ctx, { gain: 0 });
+			envelope.gain.setValueAtTime(0, now);
+			envelope.gain.linearRampToValueAtTime(level * 0.5, now + 0.006);
+			envelope.gain.exponentialRampToValueAtTime(0.0005, now + seconds);
+			tone.connect(envelope).connect(volume);
+			tone.start(now);
+			tone.stop(now + seconds);
+		}
+	}
+}

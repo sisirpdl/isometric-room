@@ -1,25 +1,11 @@
-import type { Place } from '$lib/config/story';
-
 /**
- * What the scroll position means for the 3D scene. The camera rig writes it every
- * frame and the scene reads it every frame, so it is a plain object on purpose.
+ * What the 3D scenes tell each other every frame. The camera rig writes it and the
+ * rest reads it, so it is a plain object on purpose.
  */
 export const world = {
-	/** The landscape behind the room. */
-	place: 'nepal' as Place,
-	/** The page's opening words are on screen. */
-	words: 1,
-	/** The page's words are on screen, straight on top of the landscape. */
-	reading: 1,
-	/** Which project is in front of the visitor. 1.5 is halfway from the second to the third. */
-	project: 0,
-	/** How much the project pieces are out in the room, 0 to 1. */
-	projects: 0,
 	/** Snow falling in the room, 0 to 1. */
 	snow: 0,
-	/** How far the camera has turned, in radians. Moves the landscape behind the room. */
-	turn: 0,
-	/** 0 while the room waits below the screen, 1 once it has arrived. */
+	/** 0 while the room is out of sight, 1 once it is open. */
 	open: 0
 };
 

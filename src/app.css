@@ -1,34 +1,33 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 * {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+	box-sizing: border-box;
 }
 
 html {
-  background: var(--sky-deep);
+	background: #1a1430;
 }
 
 body {
-  min-height: 100%;
+	min-height: 100%;
 }
 
 @theme {
-  --font-display: 'Yatra One', serif;
-  --font-body: 'Mukta', sans-serif;
+	--font-display: 'Yatra One', serif;
+	--font-body: 'Mukta', sans-serif;
 }
 
 /* Colours come from the sky over the Himalayas and the five prayer flag cloths. */
 :root {
-  --sky-deep: #12305c;
-  --sky: #2563a8;
-  --snow: #f3f7fc;
-  --ink: #0f2036;
-  --flag-blue: #1d56a3;
-  --flag-white: #f3f7fc;
-  --flag-red: #b92b27;
-  --flag-green: #1f6b43;
-  --flag-yellow: #f6b71e;
+	--sky-deep: #12305c;
+	--sky: #2563a8;
+	--snow: #f3f7fc;
+	--ink: #0f2036;
+	--flag-blue: #1d56a3;
+	--flag-white: #f3f7fc;
+	--flag-red: #b92b27;
+	--flag-green: #1f6b43;
+	--flag-yellow: #f6b71e;
 }
-

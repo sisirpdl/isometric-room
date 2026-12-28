@@ -1,57 +1,61 @@
 import {
-	Color,
-	DoubleSide,
+	Box3,
 	HalfFloatType,
-	InstancedBufferAttribute,
-	InstancedMesh,
 	MathUtils,
 	Mesh,
 	MeshBasicMaterial,
-	Object3D,
 	PerspectiveCamera,
-	PlaneGeometry,
+	Points,
+	Raycaster,
 	Scene,
-	ShaderMaterial,
 	SphereGeometry,
 	SRGBColorSpace,
+	Sphere,
 	TextureLoader,
 	Vector2,
-	Vector3,
 	WebGLRenderTarget,
+	type Object3D,
 	type Texture,
 	type WebGLRenderer
 } from 'three';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
-import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { ease } from '$lib/world';
+import { air, birds, hangFlags, lampGlow, letItSnow, snowPuff } from './life';
 import skyUrl from './sky.webp';
-import ropes from './ropes.json';
+import type { view as View } from './view.svelte';
 
-const ASPECT = 16 / 9;
-/** Prayer flags always hang in this order: sky, air, fire, water, earth. */
-const CLOTH = ['#2f55b0', '#e8e2dc', '#b8261f', '#2c8747', '#e6ae2e'];
-/** The model only has what this camera can see: 5 m to each side, 1 m up, and 7 degrees of turn. */
-const WALK_M = 4.5;
-const CLIMB_M = 0.8;
-const TURN = MathUtils.degToRad(2.4);
+/** The model only has what a camera can see within 5 m to each side of the middle. */
+const WALK_M = 4.6;
 const LARGEST_PICTURE = 1440;
+/** Behind the room the picture is out of focus, so a small one is enough. */
+const BLURRED_PICTURE = 360;
 
-/**
- * The cliff monastery as a real 3D scene. It draws itself into a picture that the landscape uses
- * like any other place, so the change to the next place and the shade behind the words stay the same.
- */
+export type Touch = 'bell' | 'lamps' | 'snow';
+
+interface House {
+	mesh: Mesh;
+	lamps: { value: number };
+	glow: ReturnType<typeof lampGlow>;
+	on: boolean;
+}
+
+/** The cliff monastery as a real 3D scene, drawn into a picture that fills the screen. */
 export class Monastery {
 	readonly target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 });
+	readonly camera = new PerspectiveCamera(32, 1, 0.5, 6000);
 	private scene = new Scene();
-	private camera: PerspectiveCamera;
 	private sky: Mesh;
-	private wind = { value: 0 };
+	private houses: House[] = [];
+	private puff = snowPuff();
+	private ray = new Raycaster();
 	private screen = new Vector2();
 
-	constructor({ scene, cameras }: GLTF, sky: Texture) {
-		const view = cameras.find((camera) => camera instanceof PerspectiveCamera);
-		if (!view) throw new Error('The monastery has no camera');
-		this.camera = new PerspectiveCamera(view.fov, ASPECT, view.near, view.far);
-
+	constructor(
+		private model: Object3D,
+		sky: Texture,
+		small: boolean
+	) {
 		// A strip of sky, 110 degrees wide, that follows the camera as if it were endlessly far away
 		const { degToRad } = MathUtils;
 		const dome = new SphereGeometry(
@@ -66,92 +70,122 @@ export class Monastery {
 		sky.colorSpace = SRGBColorSpace;
 		this.sky = new Mesh(dome, new MeshBasicMaterial({ map: sky, depthWrite: false }));
 		this.sky.renderOrder = -1;
-		this.scene.add(scene, this.sky, this.hangFlags());
+		model.traverse((object) => {
+			if (!(object instanceof Mesh)) return;
+			if (small) shrink(object.material.map);
+			if (/^(House|Farm|Monastery)/.test(object.name)) this.addLamps(object);
+		});
+		this.scene.add(model, this.sky, hangFlags(), birds(), letItSnow(small ? 500 : 1100));
+		this.scene.add(this.puff.puff);
 	}
 
-	/** All flags are one instanced mesh, bent on the graphics card. The wind runs along each rope. */
-	private hangFlags() {
-		const cloth = new PlaneGeometry(1, 1, 1, 3).translate(0, -0.5, 0);
-		const count = ropes.reduce((sum, rope) => sum + rope.flags, 0);
-		const material = new ShaderMaterial({
-			side: DoubleSide,
-			uniforms: { wind: this.wind },
-			vertexShader: /* glsl */ `
-				attribute float phase;
-				uniform float wind;
-				varying vec3 vColor;
-				void main() {
-					float down = -position.y;
-					float gust = 0.6 + 0.4 * sin(wind * 0.5 + phase * 0.05);
-					float push = (sin(wind * 3.2 - phase * 0.7) * 0.5 + 0.35) * gust;
-					vec3 at = position;
-					at.z += push * down * 0.7;
-					at.y += push * push * down * 0.25;
-					at.x += sin(wind * 4.1 - phase * 0.7 - down * 2.0) * down * 0.12;
-					vColor = instanceColor * (0.82 + push * 0.3);
-					gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(at, 1.0);
-				}
-			`,
-			fragmentShader: /* glsl */ `
-				varying vec3 vColor;
-				void main() {
-					gl_FragColor = vec4(vColor, 1.0);
-				}
-			`
-		});
-		const flags = new InstancedMesh(cloth, material, count);
-		const phases = new Float32Array(count);
-		const flag = new Object3D();
-		const ahead = new Vector3();
-		const color = new Color();
-		let index = 0;
-		ropes.forEach((rope, number) => {
-			const start = new Vector3().fromArray(rope.from);
-			const end = new Vector3().fromArray(rope.to);
-			const along = (t: number, point: Vector3) => {
-				point.lerpVectors(start, end, t).y -= rope.sag * 4 * t * (1 - t);
-				return point;
-			};
-			for (let i = 0; i < rope.flags; i++, index++) {
-				const t = (i + 0.5) / rope.flags;
-				along(t, flag.position);
-				along(t + 0.5 / rope.flags, ahead).sub(flag.position);
-				flag.rotation.y = -Math.atan2(ahead.z, ahead.x);
-				flag.scale.set(rope.width, rope.height, rope.height);
-				flag.updateMatrix();
-				flags.setMatrixAt(index, flag.matrix);
-				flags.setColorAt(index, color.set(CLOTH[i % CLOTH.length]));
-				phases[index] = i + number * 17;
-			}
-		});
-		cloth.setAttribute('phase', new InstancedBufferAttribute(phases, 1));
-		flags.frustumCulled = false;
-		return flags;
+	/** Lets the windows of a house shine or go dark. Their light is part of the painted texture. */
+	private addLamps(mesh: Mesh) {
+		const lamps = { value: 1 };
+		const material = (mesh.material as MeshBasicMaterial).clone();
+		material.onBeforeCompile = (shader) => {
+			shader.uniforms.lamps = lamps;
+			shader.fragmentShader = shader.fragmentShader
+				.replace('void main() {', 'uniform float lamps;\nvoid main() {')
+				.replace(
+					'#include <map_fragment>',
+					/* glsl */ `#include <map_fragment>
+					vec3 paint = diffuseColor.rgb;
+					float window = smoothstep(0.45, 0.8, paint.r)
+						* smoothstep(0.55, 0.35, paint.b / max(paint.r, 0.01))
+						* smoothstep(0.22, 0.32, paint.g / max(paint.r, 0.01));
+					diffuseColor.rgb *= mix(1.0, lamps, window);`
+				);
+		};
+		mesh.material = material;
+		const around = new Box3().setFromObject(mesh).getBoundingSphere(new Sphere());
+		const glow = lampGlow();
+		glow.position.copy(around.center);
+		glow.position.z += around.radius * 0.6;
+		glow.scale.setScalar(around.radius * 2.4);
+		this.scene.add(glow);
+		this.houses.push({ mesh, lamps, glow, on: false });
 	}
 
-	/** Draws the view. `x` and `y` say where the camera stands, from -1 to 1. */
-	draw(renderer: WebGLRenderer, x: number, y: number, seconds: number) {
+	/** What the visitor would touch at a point on the screen, from -1 to 1. */
+	private hit(x: number, y: number, among: Object3D[]) {
+		this.ray.setFromCamera(this.screen.set(x, y), this.camera);
+		return this.ray.intersectObjects(among, true)[0];
+	}
+
+	/** Cheap enough to ask while the mouse moves, because it only looks at the buildings. */
+	whatIsAt(x: number, y: number): Touch | undefined {
+		const name = this.hit(
+			x,
+			y,
+			this.houses.map(({ mesh }) => mesh)
+		)?.object.name;
+		if (name) return name === 'Monastery' ? 'bell' : 'lamps';
+	}
+
+	touch(x: number, y: number): Touch | undefined {
+		const hit = this.hit(x, y, [this.model]);
+		if (!hit) return;
+		const house = this.houses.find(({ mesh }) => mesh === hit.object);
+		if (house && hit.object.name !== 'Monastery') {
+			house.on = !house.on;
+			return 'lamps';
+		}
+		if (house) {
+			air.bell.value = 0;
+			// The monks light every lamp
+			this.houses.forEach((each) => (each.on = true));
+			return 'bell';
+		}
+		this.puff.throwAt(hit.point);
+		return 'snow';
+	}
+
+	/** Draws what the visitor sees. `sway` moves the camera sideways, from -1 to 1. */
+	draw(
+		renderer: WebGLRenderer,
+		view: typeof View,
+		sway: { x: number; y: number },
+		delta: number,
+		blurred: boolean
+	) {
 		const { width, height } = renderer.getDrawingBufferSize(this.screen);
-		// The landscape shows nine tenths of the picture
-		const tall = Math.min(LARGEST_PICTURE, Math.round(Math.max(height, width / ASPECT) / 0.9));
-		if (this.target.height !== tall) this.target.setSize(Math.round(tall * ASPECT), tall);
-		this.wind.value = seconds;
-		// It turns back a little as it walks, so the monastery stays in place while the rest passes by
-		this.camera.position.set(x * WALK_M, y * CLIMB_M, 0);
-		this.camera.rotation.y = x * TURN;
-		this.sky.position.copy(this.camera.position);
+		const tall = Math.min(blurred ? BLURRED_PICTURE : LARGEST_PICTURE, height);
+		const wide = Math.round((tall * width) / height);
+		if (this.target.height !== tall || this.target.width !== wide) this.target.setSize(wide, tall);
+		air.pixels.value = tall;
+		air.aspect.value = width / height;
+
+		const { camera } = this;
+		const { degToRad, radToDeg, clamp } = MathUtils;
+		camera.aspect = width / height;
+		camera.fov = radToDeg(2 * Math.atan(view.tall / view.zoom));
+		// Looking to a side also takes a few steps there, so near cliffs pass in front of far ones
+		const side = clamp(sway.x * 2.2 - view.share * 2.4, -WALK_M, WALK_M);
+		camera.position.set(side, sway.y * 0.6, 0);
+		camera.rotation.set(degToRad(view.tilt), degToRad(view.turn + sway.x * 1.2), 0, 'YXZ');
+		camera.updateProjectionMatrix();
+		camera.updateMatrixWorld();
+		this.sky.position.copy(camera.position);
+
+		for (const { lamps, glow, on } of this.houses) {
+			lamps.value = ease(lamps.value, on ? 2.6 : 1, 6, delta);
+			glow.material.uniforms.on.value = ease(glow.material.uniforms.on.value, on ? 1 : 0, 6, delta);
+			glow.visible = glow.material.uniforms.on.value > 0.01;
+		}
+		this.puff.update(delta);
 
 		const before = renderer.getRenderTarget();
 		renderer.setRenderTarget(this.target);
 		renderer.clear();
-		renderer.render(this.scene, this.camera);
+		renderer.render(this.scene, camera);
 		renderer.setRenderTarget(before);
 	}
 
 	dispose() {
 		this.target.dispose();
 		this.scene.traverse((object) => {
-			if (!(object instanceof Mesh)) return;
+			if (!(object instanceof Mesh || object instanceof Points)) return;
 			object.geometry.dispose();
 			object.material.map?.dispose();
 			object.material.dispose();
@@ -159,7 +193,21 @@ export class Monastery {
 	}
 }
 
-export async function loadMonastery() {
+const shrunk = new WeakSet<Texture>();
+/** Halves a texture before it reaches the graphics card, so phones need a quarter of the memory. */
+function shrink(texture: Texture | null) {
+	if (!texture || shrunk.has(texture)) return;
+	shrunk.add(texture);
+	const image = texture.image as ImageBitmap | HTMLImageElement;
+	const canvas = document.createElement('canvas');
+	canvas.width = image.width / 2;
+	canvas.height = image.height / 2;
+	canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
+	texture.image = canvas;
+	if ('close' in image) image.close();
+}
+
+export async function loadMonastery(small: boolean) {
 	const draco = new DRACOLoader().setDecoderPath(
 		'https://www.gstatic.com/draco/versioned/decoders/1.5.6/'
 	);
@@ -168,7 +216,7 @@ export async function loadMonastery() {
 			new GLTFLoader().setDRACOLoader(draco).loadAsync('/models/monastery.glb'),
 			new TextureLoader().loadAsync(skyUrl)
 		]);
-		return new Monastery(gltf, sky);
+		return new Monastery(gltf.scene, sky, small);
 	} finally {
 		draco.dispose();
 	}

@@ -66,7 +66,7 @@ export const HOTSPOTS: Record<string, Hotspot> = {
 	},
 	printer: {
 		object: 'printer',
-		label: 'Print my resume',
+		label: 'My resume',
 		reaction: 'lift',
 		side: 'bottom',
 		anchor: [0.5, 0.5, 0.5]

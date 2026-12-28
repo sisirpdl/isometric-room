@@ -8,8 +8,6 @@
 	import Hotspots from './Hotspots.svelte';
 	import monitorPicture from '$lib/images/monitor.webp';
 	import { ROOM_POSITION, ROOM_TURN } from '$lib/config/room';
-	import { resumePaper } from '$lib/stores/story';
-	import { stage } from '$lib/stage.svelte';
 	import { createEventDispatcher } from 'svelte';
 	import {
 		Box3,
@@ -19,7 +17,6 @@
 		SRGBColorSpace,
 		TextureLoader,
 		Vector3,
-		type AnimationAction,
 		type Intersection,
 		Mesh,
 		type Object3D,
@@ -31,7 +28,7 @@
 
 	const dispatch = createEventDispatcher();
 
-	/** Adds the tooltips, once the camera has pulled back from the poster. */
+	/** Adds the tooltips, once the room is open. */
 	export let tooltips = false;
 
 	// Configuration: Map object names to page routes
@@ -310,17 +307,6 @@
 			wood.polygonOffsetUnits = 2;
 			mesh.material = wood;
 		});
-	}
-
-	// Scrolling to the end of the page feeds the resume out of the printer
-	$: feedPaper($actions['Cube_0.040Action'], $resumePaper);
-
-	function feedPaper(action: AnimationAction | undefined, amount: number) {
-		if (!action || stage.mode === 'room') return;
-		if (amount === 0 && !action.isRunning() && !action.paused) return;
-		action.play();
-		action.paused = true;
-		action.time = amount * action.getClip().duration * 0.999;
 	}
 
 	const NEON_COLORS = [0x3df5ff, 0x7dff5a, 0xffd23d, 0xa56bff, 0xff4fa3];

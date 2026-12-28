@@ -1,12 +1,10 @@
 <script lang="ts">
 	import { Canvas, T } from '@threlte/core';
 	import { Suspense } from '@threlte/extras';
-	import Birds from './Birds.svelte';
 	import CameraRig from './CameraRig.svelte';
 	import Floating from './Floating.svelte';
-	import Landscape from './Landscape.svelte';
 	import Lights from './Lights.svelte';
-	import Pieces from './Pieces.svelte';
+	import Mountains from './Mountains.svelte';
 	import Poster from './Poster.svelte';
 	import PrayerFlags from './PrayerFlags.svelte';
 	import Room from './Room.svelte';
@@ -22,6 +20,8 @@
 	let { onpage, onaction }: Props = $props();
 
 	let rig = $state<CameraRig>();
+	/** The mountains come first. The room loads behind them. */
+	let mountainsReady = $state(false);
 
 	function handleSpecialAction({ detail }: CustomEvent<{ action: string }>) {
 		if (detail.action === 'reset_view') rig?.goHome();
@@ -32,46 +32,46 @@
 <Canvas dpr={Math.min(window.devicePixelRatio, 2)}>
 	<CameraRig bind:this={rig} />
 	<Lights />
-	<Landscape />
-	<Birds />
-	<Pieces />
+	<Mountains onready={() => (mountainsReady = true)} />
 
-	<Floating>
-		<T.Group position={ROOM_POSITION.toArray()} rotation.y={ROOM_TURN}>
-			<Poster />
-			<!-- Tied above the poster's corners -->
-			<PrayerFlags
-				from={[-1.374, 2.075, -0.41]}
-				to={[-1.374, 2.045, -1.43]}
-				sag={0.105}
-				count={25}
-			/>
-			<Snow />
-			{#if eggs.complete}
-				<!-- The reward for finding everything: flags across the whole room -->
+	{#if mountainsReady || stage.waiting}
+		<Floating>
+			<T.Group position={ROOM_POSITION.toArray()} rotation.y={ROOM_TURN}>
+				<Poster />
+				<!-- Tied above the poster's corners -->
 				<PrayerFlags
-					from={[-1.4, 2.36, 1.66]}
-					to={[1.7, 2.36, -1.5]}
-					sag={0.32}
-					count={34}
-					size={2.7}
+					from={[-1.374, 2.075, -0.41]}
+					to={[-1.374, 2.045, -1.43]}
+					sag={0.105}
+					count={25}
 				/>
-				<PrayerFlags
-					from={[-1.4, 2.36, 0.2]}
-					to={[0.4, 2.36, -1.5]}
-					sag={0.2}
-					count={19}
-					size={2.7}
-				/>
-			{/if}
-		</T.Group>
+				<Snow />
+				{#if eggs.complete}
+					<!-- The reward for finding everything: flags across the whole room -->
+					<PrayerFlags
+						from={[-1.4, 2.36, 1.66]}
+						to={[1.7, 2.36, -1.5]}
+						sag={0.32}
+						count={34}
+						size={2.7}
+					/>
+					<PrayerFlags
+						from={[-1.4, 2.36, 0.2]}
+						to={[0.4, 2.36, -1.5]}
+						sag={0.2}
+						count={19}
+						size={2.7}
+					/>
+				{/if}
+			</T.Group>
 
-		<Suspense>
-			<Room
-				tooltips={stage.revealed}
-				on:objectClick={(event) => onpage(event.detail.page)}
-				on:specialAction={handleSpecialAction}
-			/>
-		</Suspense>
-	</Floating>
+			<Suspense>
+				<Room
+					tooltips={stage.arrived}
+					on:objectClick={(event) => onpage(event.detail.page)}
+					on:specialAction={handleSpecialAction}
+				/>
+			</Suspense>
+		</Floating>
+	{/if}
 </Canvas>

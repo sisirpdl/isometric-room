@@ -11,6 +11,8 @@
 	const group = new Group();
 	let time = 0;
 	useTask((delta) => {
+		// Out of sight, the room costs nothing to draw
+		group.visible = world.open > 0;
 		if (prefersReducedMotion.current) return;
 		time += delta;
 		group.position.y = Math.sin(time * 0.7) * 0.022 * smoothstep(0, 1, world.open);
