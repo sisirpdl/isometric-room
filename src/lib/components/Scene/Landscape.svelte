@@ -15,6 +15,7 @@
 	import { NARROW_SCREEN } from '$lib/config/screen';
 	import type { Place } from '$lib/config/story';
 	import { isSceneLoading } from '$lib/stores/loading';
+	import type { Monastery } from '$lib/monastery/monastery';
 	import { ease, world } from '$lib/world';
 
 	/**
@@ -28,11 +29,16 @@
 	});
 	const url = (name: string) => pictures[`../../images/places/${name}.webp`];
 	const REST: Place[] = ['himalaya', 'rushmore', 'prairie', 'chicago'];
+	/** The new places, only on the test page (/?monastery) until they are approved. */
+	const testing = new URLSearchParams(location.search).has('monastery');
+	const FILES: Partial<Record<Place, string>> = testing
+		? { nepal: 'monastery', rushmore: 'rushmore_snow', chicago: 'chicago_snow' }
+		: {};
 	const CHANGE_S = 1.1;
 	/** Where the landmark is, from 0 (left) to 1 (right), so tall screens can show it. */
 	const LANDMARK: Partial<Record<Place, number>> = {
 		himalaya: 0.37,
-		nepal: 0.25,
+		nepal: testing ? 0.44 : 0.25,
 		prairie: 0.18,
 		rushmore: 0.57,
 		chicago: 0.34
@@ -51,10 +57,12 @@
 	let gone = false;
 
 	async function load(place: Place) {
+		const file = FILES[place] ?? place;
+		const moves = url(`${file}_motion`) ?? url(`${place}_motion`);
 		const [color, near, motion] = await Promise.all([
-			loader.loadAsync(url(place)),
-			loader.loadAsync(url(`${place}_near`)),
-			url(`${place}_motion`) ? loader.loadAsync(url(`${place}_motion`)) : still
+			loader.loadAsync(url(file)),
+			loader.loadAsync(url(`${file}_near`)),
+			moves ? loader.loadAsync(moves) : still
 		]);
 		color.colorSpace = SRGBColorSpace;
 		near.colorSpace = NoColorSpace;
@@ -63,10 +71,26 @@
 		places[place] = { color, near, motion };
 	}
 
+	/** The monastery as real 3D models. It takes the place of its own picture once it has loaded. */
+	let monastery: Monastery | undefined;
+	async function build() {
+		// Phones keep the picture: they show a narrow slice, and the models need a lot of memory
+		if (window.innerWidth < NARROW_SCREEN) return;
+		const { loadMonastery } = await import('$lib/monastery/monastery');
+		const built = await loadMonastery();
+		if (gone) return built.dispose();
+		const picture = places.nepal;
+		monastery = built;
+		places.nepal = { color: built.target.texture, near: still, motion: still };
+		if (shown === 'nepal') shown = undefined;
+		else picture?.color.dispose();
+	}
+
 	// The village comes first. The others wait until the room itself has arrived.
 	load('nepal').then(show);
 	const stopWaiting = isSceneLoading.subscribe(async (loading) => {
 		if (loading) return;
+		if (testing) await build().catch(() => console.warn('Could not load the 3D monastery'));
 		for (const place of REST) {
 			if (gone) return;
 			await load(place).catch(() => console.warn(`Could not load the picture of ${place}`));
@@ -163,7 +187,7 @@
 		if (!next || shown === world.place) return;
 		const { uniforms } = material;
 		// Uploading a large picture mid-frame would make the scroll stutter once
-		renderer.initTexture(next.color);
+		if (next.color !== monastery?.target.texture) renderer.initTexture(next.color);
 		uniforms.fromColor.value = uniforms.toColor.value;
 		uniforms.fromNear.value = uniforms.toNear.value;
 		uniforms.fromFocus.value = uniforms.toFocus.value;
@@ -172,11 +196,14 @@
 		uniforms.toMotion.value = next.motion;
 		uniforms.toColor.value = next.color;
 		uniforms.toNear.value = next.near;
-		uniforms.change.value = shown && !prefersReducedMotion.current ? 0 : 1;
+		uniforms.change.value =
+			uniforms.fromColor.value !== empty && !prefersReducedMotion.current ? 0 : 1;
 		shown = world.place;
 	}
 
 	const pointer = new Vector2();
+	/** Where the camera stands in front of the monastery, from -1 to 1. */
+	const walk = new Vector2();
 	function lookAround(event: PointerEvent) {
 		if (event.pointerType !== 'mouse') return;
 		pointer.set(event.clientX / window.innerWidth - 0.5, event.clientY / window.innerHeight - 0.5);
@@ -199,6 +226,15 @@
 		const turn = Math.max(-1, Math.min(1, (world.turn + 0.5) * 1.4));
 		const x = calm ? 0 : turn * 0.03 + pointer.x * 0.012;
 		const y = calm ? 0 : -pointer.y * 0.008;
+		if (monastery && (shown === 'nepal' || change.value < 1)) {
+			// Scrolling, turning the room and moving the mouse all walk the camera sideways
+			const scrolled = Math.min(1, window.scrollY / window.innerHeight);
+			const sway = Math.sin(time.value * 0.2) * 0.25;
+			const goal = calm ? 0 : turn * 0.5 + pointer.x * 1.1 + scrolled * 0.7 + sway;
+			walk.x = ease(walk.x, Math.max(-1, Math.min(1, goal)), 3, delta);
+			walk.y = ease(walk.y, calm ? 0 : -pointer.y, 3, delta);
+			monastery.draw(renderer, walk.x, walk.y, time.value);
+		}
 		slide.value.set(ease(slide.value.x, x, 5, delta), ease(slide.value.y, y, 5, delta));
 	});
 
@@ -208,6 +244,7 @@
 		material.dispose();
 		plane.dispose();
 		still.dispose();
+		monastery?.dispose();
 		Object.values(places).forEach(({ color, near, motion }) => {
 			color.dispose();
 			near.dispose();
