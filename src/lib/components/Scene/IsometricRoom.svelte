@@ -1,76 +1,77 @@
 <script lang="ts">
-  import { Canvas } from '@threlte/core'
-  import { T } from '@threlte/core'
-  import { OrbitControls, Suspense } from '@threlte/extras'
-  import Room from './Room.svelte'
-  import Lights from './Lights.svelte'
-  import { createEventDispatcher, onMount } from 'svelte'
+	import { Canvas, T } from '@threlte/core';
+	import { Suspense } from '@threlte/extras';
+	import CameraRig from './CameraRig.svelte';
+	import Floating from './Floating.svelte';
+	import Lights from './Lights.svelte';
+	import Mountains from './Mountains.svelte';
+	import Poster from './Poster.svelte';
+	import PrayerFlags from './PrayerFlags.svelte';
+	import Room from './Room.svelte';
+	import Snow from './Snow.svelte';
+	import { eggs } from '$lib/eggs.svelte';
+	import { stage } from '$lib/stage.svelte';
+	import { ROOM_POSITION, ROOM_TURN } from '$lib/config/room';
 
-  const dispatch = createEventDispatcher()
-  
-  let controls: any
-  let zoom = 200
-  let offsetY = 0
+	interface Props {
+		onpage: (page: string) => void;
+		onaction: (action: string) => void;
+	}
+	let { onpage, onaction }: Props = $props();
 
-  onMount(() => {
-    const handleResize = () => {
-      const isMobile = window.innerWidth < 768
-      // Lower zoom value = zoomed out (shows more)
-      // Higher zoom value = zoomed in (shows less)
-      zoom = isMobile ? 75 : 200
-      
-      // Move room up on mobile to center it better
-      offsetY = isMobile ? 1.0 : 0
+	let rig = $state<CameraRig>();
+	/** The mountains come first. The room loads behind them. */
+	let mountainsReady = $state(false);
 
-      // Update controls to respect the new zoom level when resetting
-      if (controls) {
-        controls.object.zoom = zoom
-        controls.object.updateProjectionMatrix()
-        controls.saveState()
-      }
-    }
-    
-    handleResize()
-    window.addEventListener('resize', handleResize)
-    
-    return () => window.removeEventListener('resize', handleResize)
-  })
-
-  function handleSpecialAction(event: CustomEvent) {
-    const { action } = event.detail
-    if (action === 'reset_view') {
-      controls?.reset()
-    }
-    // Forward the event to parent
-    dispatch('specialAction', event.detail)
-  }
+	function handleSpecialAction({ detail }: CustomEvent<{ action: string }>) {
+		if (detail.action === 'reset_view') rig?.goHome();
+		onaction(detail.action);
+	}
 </script>
 
-<div style="width: 100vw; height: 100vh; background-color: #2a2a2a; position: relative;">
-  <Canvas shadows>
-    <T.OrthographicCamera
-      makeDefault
-      position={[17.557, 18, -27.461]}
-      rotation={[54.7 * Math.PI / 180, 45 * Math.PI / 180, 0]}
-      zoom={zoom}
-    >
-      <OrbitControls
-        bind:ref={controls}
-        enableZoom={true}
-        enableDamping={true}
-        dampingFactor={0.05}
-        rotateSpeed={1.5}
-      />
-    </T.OrthographicCamera>
+<Canvas dpr={Math.min(window.devicePixelRatio, 2)}>
+	<CameraRig bind:this={rig} />
+	<Lights />
+	<Mountains onready={() => (mountainsReady = true)} />
 
-    <Suspense>
-      <Lights />
-      <T.Group position={[0, offsetY, 0]}>
-        <Room
-          on:objectClick
-          on:specialAction={handleSpecialAction}
-        />
-      </T.Group>
-    </Suspense>
-  </Canvas>
-</div>
+	{#if mountainsReady || stage.waiting}
+		<Floating>
+			<T.Group position={ROOM_POSITION.toArray()} rotation.y={ROOM_TURN}>
+				<Poster />
+				<!-- Tied above the poster's corners -->
+				<PrayerFlags
+					from={[-1.374, 2.075, -0.41]}
+					to={[-1.374, 2.045, -1.43]}
+					sag={0.105}
+					count={25}
+				/>
+				<Snow />
+				{#if eggs.complete}
+					<!-- The reward for finding everything: flags across the whole room -->
+					<PrayerFlags
+						from={[-1.4, 2.36, 1.66]}
+						to={[1.7, 2.36, -1.5]}
+						sag={0.32}
+						count={34}
+						size={2.7}
+					/>
+					<PrayerFlags
+						from={[-1.4, 2.36, 0.2]}
+						to={[0.4, 2.36, -1.5]}
+						sag={0.2}
+						count={19}
+						size={2.7}
+					/>
+				{/if}
+			</T.Group>
+
+			<Suspense>
+				<Room
+					tooltips={stage.arrived}
+					on:objectClick={(event) => onpage(event.detail.page)}
+					on:specialAction={handleSpecialAction}
+				/>
+			</Suspense>
+		</Floating>
+	{/if}
+</Canvas>

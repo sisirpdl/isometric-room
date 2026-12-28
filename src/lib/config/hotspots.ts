@@ -4,7 +4,7 @@ export interface Hotspot {
 	/** Object in the 3D model that the tooltip belongs to. */
 	object: string;
 	label: string;
-	/** How the object reacts on hover. The map only shows its tooltip. */
+	/** How the object reacts on hover. */
 	reaction: 'lift' | 'brighten' | 'brighten-picture' | 'none';
 	/** Where the tooltip sits relative to its anchor. */
 	side: HotspotSide;
@@ -66,7 +66,7 @@ export const HOTSPOTS: Record<string, Hotspot> = {
 	},
 	printer: {
 		object: 'printer',
-		label: 'Print my resume',
+		label: 'My resume',
 		reaction: 'lift',
 		side: 'bottom',
 		anchor: [0.5, 0.5, 0.5]

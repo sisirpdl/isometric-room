@@ -13,6 +13,7 @@
 		type Object3D
 	} from 'three';
 	import { HOTSPOTS, type Hotspot } from '$lib/config/hotspots';
+	import { stage } from '$lib/stage.svelte';
 	import { activeHotspot, showAllHotspots } from '$lib/stores/hotspots';
 
 	interface Props {
@@ -43,7 +44,8 @@
 	let isNarrow = $state(false);
 	let touring = $state(false);
 	const allOpen = $derived($showAllHotspots && !isNarrow);
-	const isOpen = (item: Item) => $activeHotspot === item.key || (allOpen && !item.quiet);
+	const isOpen = (item: Item) =>
+		stage.arrived && ($activeHotspot === item.key || (allOpen && !item.quiet));
 
 	/** Keeps an open tooltip inside the screen. */
 	function keepOnScreen(label: HTMLElement) {
@@ -161,6 +163,7 @@
 		let timer = setTimeout(next, delay);
 		window.addEventListener('pointerdown', interrupt, true);
 		window.addEventListener('keydown', interrupt, true);
+		window.addEventListener('scroll', stop);
 
 		function interrupt(event: Event) {
 			// The "?" button turns the tour on and off itself
@@ -172,6 +175,7 @@
 			clearTimeout(timer);
 			window.removeEventListener('pointerdown', interrupt, true);
 			window.removeEventListener('keydown', interrupt, true);
+			window.removeEventListener('scroll', stop);
 			if (shown && $activeHotspot === shown) $activeHotspot = null;
 			shown = null;
 			touring = false;

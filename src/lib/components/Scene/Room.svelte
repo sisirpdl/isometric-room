@@ -6,18 +6,30 @@
 	import { activeHotspot, showAllHotspots } from '$lib/stores/hotspots';
 	import { HOTSPOTS } from '$lib/config/hotspots';
 	import Hotspots from './Hotspots.svelte';
+	import monitorPicture from '$lib/images/monitor.webp';
+	import { ROOM_POSITION, ROOM_TURN } from '$lib/config/room';
 	import { createEventDispatcher } from 'svelte';
 	import {
 		Box3,
+		BoxGeometry,
+		DoubleSide,
+		Float32BufferAttribute,
+		SRGBColorSpace,
+		TextureLoader,
 		Vector3,
 		type Intersection,
-		type Mesh,
+		Mesh,
 		type Object3D,
+		Color,
+		MeshBasicMaterial,
 		MeshStandardMaterial,
 		LoopRepeat
 	} from 'three';
 
 	const dispatch = createEventDispatcher();
+
+	/** Adds the tooltips, once the room is open. */
+	export let tooltips = false;
 
 	// Configuration: Map object names to page routes
 	const INTERACTIVE_OBJECTS: Record<string, string> = {
@@ -38,7 +50,11 @@
 		chair: 'rotate_chair',
 		bag: 'rotate_bag',
 		guitar: 'rotate_guitar',
-		cup: 'rotate_cup'
+		cup: 'rotate_cup',
+		neon: 'recolor',
+		speakers: 'play_beat',
+		google_home: 'say_namaste',
+		worldmap: 'show_nepal'
 	};
 
 	// Configuration: Map special actions to page routes (for objects that need both animation AND navigation)
@@ -141,6 +157,52 @@
 		if (userData.hotspot) hotspotObjects[userData.hotspot] = object;
 	}
 
+	/** Puts the picture of sisir's real screen on the monitor. */
+	function showOnScreen(screen: Mesh, scene: Object3D) {
+		scene.updateWorldMatrix(true, true);
+		const toScene = scene.matrixWorld.clone().invert().multiply(screen.matrixWorld);
+		const position = screen.geometry.getAttribute('position');
+		const points = Array.from({ length: position.count }, (_, i) =>
+			new Vector3().fromBufferAttribute(position, i).applyMatrix4(toScene)
+		);
+		const { min, max } = new Box3().setFromPoints(points);
+		// The monitor faces +x, so the picture runs from high z to low z
+		const uv = points.flatMap(({ y, z }) => [
+			(max.z - z) / (max.z - min.z),
+			(y - min.y) / (max.y - min.y)
+		]);
+		screen.geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+		const map = new TextureLoader().load(monitorPicture);
+		map.colorSpace = SRGBColorSpace;
+		map.anisotropy = 8;
+		screen.material = new MeshStandardMaterial({ map, roughness: 1, side: DoubleSide });
+	}
+
+	/** Adds an invisible box around an object that is too thin to click or tap. */
+	function addClickArea(object: Object3D, margin: number) {
+		const area = `${object.name}_area`;
+		if (object.getObjectByName(area)) return;
+		object.updateWorldMatrix(true, true);
+		const toObject = object.matrixWorld.clone().invert();
+		const bounds = new Box3();
+		object.traverse((child) => {
+			const mesh = child as Mesh;
+			if (!mesh.isMesh) return;
+			mesh.geometry.computeBoundingBox();
+			bounds.union(
+				mesh.geometry.boundingBox!.clone().applyMatrix4(toObject.clone().multiply(mesh.matrixWorld))
+			);
+		});
+		const scale = object.getWorldScale(new Vector3());
+		bounds.expandByVector(new Vector3().setScalar(margin).divide(scale));
+		const size = bounds.getSize(new Vector3());
+		const box = new Mesh(new BoxGeometry(size.x, size.y, size.z));
+		box.name = area;
+		box.visible = false;
+		bounds.getCenter(box.position);
+		object.add(box);
+	}
+
 	// Reactive: Tag interactive objects when model loads
 	$: if ($gltf) {
 		finishSceneLoading();
@@ -192,13 +254,15 @@
 			if (object) {
 				console.log(`Found special object: ${object.name} (searched for ${name}), tagging...`);
 
+				if (name === 'neon') addClickArea(object, 0.03);
+
 				// Check if this object also has a target page
 				const targetPage = SPECIAL_ACTION_PAGES[name];
 
 				tagObjectAsInteractive(object, {
 					specialAction: action,
 					objectName: name,
-					hotspot: name in HOTSPOTS ? name : undefined,
+					hotspot: name in HOTSPOTS ? name : name === 'worldmap' ? 'nepal' : undefined,
 					...(targetPage && { targetPage })
 				});
 			} else {
@@ -229,9 +293,32 @@
 			}
 		});
 
-		// The map has a tooltip but nothing to open yet
-		const map = findObject(HOTSPOTS.nepal.object);
-		if (map) tagObjectAsInteractive(map, { hotspot: 'nepal' });
+		const screen = findObject('screen') as Mesh | undefined;
+		if (screen) showOnScreen(screen, $gltf.scene);
+
+		// The sides of the wall's wooden slats show through the map and the poster as thin
+		// lines when they are seen edge-on. This pushes such steep faces back.
+		findObject('wall_wood')?.traverse((child) => {
+			const mesh = child as Mesh;
+			if (!mesh.isMesh) return;
+			const wood = (mesh.material as MeshStandardMaterial).clone();
+			wood.polygonOffset = true;
+			wood.polygonOffsetFactor = 2;
+			wood.polygonOffsetUnits = 2;
+			mesh.material = wood;
+		});
+	}
+
+	const NEON_COLORS = [0x3df5ff, 0x7dff5a, 0xffd23d, 0xa56bff, 0xff4fa3];
+	let neonColor = 0;
+
+	function recolor(root: Object3D) {
+		const color = new Color(NEON_COLORS[neonColor++ % NEON_COLORS.length]);
+		root.traverse((child) => {
+			const mesh = child as Mesh;
+			if (!mesh.isMesh) return;
+			mesh.material = new MeshBasicMaterial({ color, toneMapped: false });
+		});
 	}
 
 	// Helper: Rotate around world Y axis (floor plane)
@@ -280,11 +367,11 @@
 		if (event.nativeEvent.pointerType === 'touch') return;
 		const { hotspot } = event.object.userData;
 		$activeHotspot = hotspot ?? null;
-		document.body.style.cursor = hotspot === 'nepal' ? 'auto' : 'pointer';
+		document.body.style.cursor = 'pointer';
 	}
 
 	function handlePointerLeave(event: any) {
-		document.body.style.cursor = 'auto';
+		document.body.style.cursor = '';
 		if (event.nativeEvent.pointerType !== 'touch') $activeHotspot = null;
 	}
 
@@ -375,6 +462,9 @@
 					dispatch('specialAction', { action: specialAction, objectName });
 				}
 				performNavigation();
+			} else if (specialAction === 'recolor') {
+				recolor(targetObject);
+				dispatch('specialAction', { action: specialAction, objectName });
 			} else if (specialAction.startsWith('rotate_')) {
 				// Rotate object 360 degrees on World Y axis (floor plane)
 
@@ -385,8 +475,7 @@
 				// Determine rotation duration based on object
 				// nataraj and guitar: 500ms (0.5 seconds)
 				// others: 1000ms (1 second)
-				const duration =
-					objectName === 'nataraj' || objectName === 'guitar' ? 500 : 1000;
+				const duration = objectName === 'nataraj' || objectName === 'guitar' ? 500 : 1000;
 
 				const onFinish = () => {
 					targetObject.userData.isRotating = false;
@@ -419,13 +508,15 @@
 {#if $gltf}
 	<T
 		is={$gltf.scene}
-		position={[0, -1.2, 0]}
-		rotation={[0, Math.PI / 2 + 0.25, 0]}
+		position={ROOM_POSITION.toArray()}
+		rotation={[0, ROOM_TURN, 0]}
 		onclick={handleClick}
 		onpointermove={handlePointerMove}
 		onpointerleave={handlePointerLeave}
 		onpointermissed={() => ($activeHotspot = null)}
 	>
-		<Hotspots scene={$gltf.scene} onselect={selectHotspot} />
+		{#if tooltips}
+			<Hotspots scene={$gltf.scene} onselect={selectHotspot} />
+		{/if}
 	</T>
 {/if}

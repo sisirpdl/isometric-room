@@ -1,125 +1,156 @@
 <script lang="ts">
-  import { fade, fly } from 'svelte/transition'
-  import { cubicOut } from 'svelte/easing'
-  import { currentPage } from '$lib/stores/navigation'
-  import Projects from '$lib/components/Pages/Projects.svelte'
-  import Experience from '$lib/components/Pages/Experience.svelte'
-  import Tech from '$lib/components/Pages/Tech.svelte'
-  import Education from '$lib/components/Pages/Education.svelte'
-  import Hobby from '$lib/components/Pages/Hobby.svelte'
-  import Research from '$lib/components/Pages/Research.svelte'
+	import { currentPage } from '$lib/stores/navigation';
+	import Projects from '$lib/components/Pages/Projects.svelte';
+	import Experience from '$lib/components/Pages/Experience.svelte';
+	import Tech from '$lib/components/Pages/Tech.svelte';
+	import Education from '$lib/components/Pages/Education.svelte';
+	import Hobby from '$lib/components/Pages/Hobby.svelte';
+	import Research from '$lib/components/Pages/Research.svelte';
+	import Resume from '$lib/components/Pages/Resume.svelte';
 
-  const pages = {
-    projects: Projects,
-    experience: Experience,
-    tech: Tech,
-    education: Education,
-    hobby: Hobby,
-    research: Research
-  }
+	const PAGES: Record<string, typeof Projects> = {
+		projects: Projects,
+		experience: Experience,
+		tech: Tech,
+		education: Education,
+		hobby: Hobby,
+		research: Research,
+		resume: Resume
+	};
+	const Page = $derived(PAGES[$currentPage ?? '']);
+	const close = () => ($currentPage = null);
 
-  function handleClose() {
-    $currentPage = null
-  }
-
-  function handleBackdropClick(e: MouseEvent) {
-    if (e.target === e.currentTarget) {
-      handleClose()
-    }
-  }
+	/** Moves the keyboard into the page, and back to where it was when the page closes. */
+	function takeFocus(element: HTMLElement) {
+		const before = document.activeElement as HTMLElement | null;
+		element.focus({ preventScroll: true });
+		return () => before?.focus?.({ preventScroll: true });
+	}
 </script>
 
-<!-- Backdrop - Dims the 3D scene -->
+<!-- What an item in the room opens. The words sit straight on the darkened room. -->
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_click_events_have_key_events -->
 <div
-  class="fixed inset-0 z-50 flex items-center justify-center p-6 md:p-10 lg:p-12"
-  style="background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(16px);"
-  in:fade={{ duration: 400, easing: cubicOut }}
-  out:fade={{ duration: 300 }}
-  on:click={handleBackdropClick}
-  role="button"
-  tabindex="0"
-  on:keydown={(e) => e.key === 'Escape' && handleClose()}
+	class="overlay"
+	role="dialog"
+	aria-modal="true"
+	aria-label="About Shishir"
+	tabindex="-1"
+	{@attach takeFocus}
+	onclick={(event) => event.target === event.currentTarget && close()}
 >
-  <!-- Light Glassmorphic Modal -->
-  <div
-    class="relative w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden"
-    style="
-      background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(40px) saturate(180%);
-      -webkit-backdrop-filter: blur(40px) saturate(180%);
-      border-radius: 24px;
-      border: 1px solid rgba(255, 255, 255, 0.8);
-      box-shadow:
-        0 32px 64px -12px rgba(0, 0, 0, 0.2),
-        0 0 0 1px rgba(255, 255, 255, 0.5) inset;
-    "
-    in:fly={{ y: 60, duration: 600, delay: 150, easing: cubicOut }}
-    out:fly={{ y: 40, duration: 400, easing: cubicOut }}
-  >
-    <!-- Close Button -->
-    <button
-      on:click={handleClose}
-      class="absolute top-6 right-6 z-20 w-11 h-11 flex items-center justify-center transition-all duration-500 rounded-full hover:rotate-180 group"
-      style="
-        background: rgba(0, 0, 0, 0.04);
-        border: 1px solid rgba(0, 0, 0, 0.06);
-      "
-      aria-label="Close"
-    >
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.5"
-        stroke-linecap="round"
-        class="text-gray-500 group-hover:text-gray-900 transition-all duration-300"
-      >
-        <line x1="18" y1="6" x2="6" y2="18" />
-        <line x1="6" y1="6" x2="18" y2="18" />
-      </svg>
-    </button>
-
-    <!-- Scrollable Content -->
-    <div class="flex-1 overflow-y-auto custom-scrollbar overscroll-contain">
-      <div 
-        class="w-full max-w-4xl mx-auto px-12 py-10 md:px-24 md:py-14 lg:px-32 lg:py-16"
-        style="padding: 2.5rem 3rem;"
-      >
-        {#if $currentPage}
-          <svelte:component this={pages[$currentPage as keyof typeof pages]} />
-        {/if}
-      </div>
-    </div>
-  </div>
+	<div class="words">
+		{#if Page}<Page />{/if}
+	</div>
+	<button type="button" class="button light" onclick={close}>Back to the room</button>
 </div>
 
 <style>
-  /* Light Scrollbar */
-  .custom-scrollbar::-webkit-scrollbar {
-    width: 8px;
-  }
+	/* The display z looks like a 3, so BitLazarus gets its z from the body font */
+	@font-face {
+		font-family: 'Plain z';
+		src: url('@fontsource/mukta/files/mukta-latin-600-normal.woff2') format('woff2');
+		unicode-range: U+7A;
+	}
 
-  .custom-scrollbar::-webkit-scrollbar-track {
-    background: rgba(0, 0, 0, 0.02);
-    border-radius: 4px;
-  }
+	.overlay {
+		position: fixed;
+		z-index: 50;
+		inset: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		padding: clamp(2rem, 9vh, 6rem) clamp(1.5rem, 9vw, 9rem) 8rem;
+		background: rgb(9 20 38 / 0.88);
+		color: var(--snow);
+		cursor: auto;
+		outline: none;
+		scrollbar-color: rgb(243 247 252 / 0.4) transparent;
+		transition: opacity 0.3s ease;
 
-  .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(0, 0, 0, 0.15);
-    border-radius: 4px;
-    border: 2px solid rgba(255, 255, 255, 0.3);
-    transition: background 0.3s ease;
-  }
+		@starting-style {
+			opacity: 0;
+		}
+	}
 
-  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: rgba(0, 0, 0, 0.25);
-  }
+	.words {
+		max-width: 52rem;
+		transition: transform 0.45s cubic-bezier(0.23, 1, 0.32, 1);
 
-  /* Firefox scrollbar */
-  .custom-scrollbar {
-    scrollbar-width: thin;
-    scrollbar-color: rgba(0, 0, 0, 0.15) rgba(0, 0, 0, 0.02);
-  }
+		@starting-style {
+			transform: translateY(1.5rem);
+		}
+	}
+
+	button {
+		position: fixed;
+		right: 1rem;
+		bottom: 1rem;
+	}
+
+	.words :global {
+		h2 {
+			margin-bottom: 3rem;
+			font-family: var(--font-display);
+			font-size: clamp(2.25rem, 5vw, 4rem);
+			line-height: 1.05;
+			text-wrap: balance;
+		}
+		h3 {
+			margin-bottom: 0.5rem;
+			font-family: 'Plain z', var(--font-display);
+			font-size: clamp(1.5rem, 2.6vw, 2rem);
+			line-height: 1.2;
+		}
+		article {
+			margin-bottom: 3.5rem;
+		}
+		p,
+		.points li {
+			max-width: 42rem;
+			font-size: 1.125rem;
+			line-height: 1.55;
+		}
+		p + p {
+			margin-top: 0.5rem;
+		}
+		.lead {
+			color: var(--flag-yellow);
+			font-weight: 600;
+		}
+		.points {
+			margin-top: 0.75rem;
+			padding-left: 1.25rem;
+			list-style: disc;
+		}
+		.points li + li {
+			margin-top: 0.5rem;
+		}
+		.tags {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.25rem 1.25rem;
+			margin-top: 0.875rem;
+			list-style: none;
+			color: #b9c9de;
+			font-size: 1.0625rem;
+		}
+		article a {
+			display: inline-block;
+			margin-top: 0.875rem;
+			font-size: 1.125rem;
+			font-weight: 600;
+			text-decoration: underline;
+			text-underline-offset: 0.25em;
+		}
+		a:focus-visible {
+			outline: 3px solid var(--flag-yellow);
+			outline-offset: 3px;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.words {
+			transition: none;
+		}
+	}
 </style>
