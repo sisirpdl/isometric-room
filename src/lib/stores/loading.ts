@@ -2,7 +2,7 @@ import { writable } from 'svelte/store';
 
 // Fallback for hosts that stream the GLB without a Content-Length header.
 // Update this if static/models/isometric_room_002.glb is replaced.
-const MODEL_SIZE_BYTES = 8_080_028;
+const MODEL_SIZE_BYTES = 8_045_784;
 
 export const isSceneLoading = writable(true);
 export const sceneProgress = writable(0);
