@@ -25,7 +25,7 @@ import {
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ease, world } from '$lib/world';
-import { air, birds, hangFlags, lampGlow, letItSnow, powder, snowPuff } from './life';
+import { air, birds, hangFlags, lampGlow, letItSnow, looseSnow, powder, snowPuff } from './life';
 import { loadPictures, projected } from './pictures';
 import scene from './scene.json';
 import skyUrl from './sky.webp';
@@ -88,7 +88,10 @@ export class Monastery {
 		sky.colorSpace = SRGBColorSpace;
 		this.sky = new Mesh(dome, new MeshBasicMaterial({ map: sky, depthWrite: false }));
 		this.sky.renderOrder = -1;
-		const doors = { left: [] as Object3D[], right: [] as Object3D[] };
+		const doors = { shrine: { left: [], right: [] }, house: { left: [], right: [] } } as Record<
+			'shrine' | 'house',
+			{ left: Object3D[]; right: Object3D[] }
+		>;
 		const shapes = {} as Record<string, BufferGeometry>;
 		const meshes: Mesh[] = [];
 		model.traverse((object) => {
@@ -106,7 +109,8 @@ export class Monastery {
 				continue;
 			}
 			mesh.userData.name = name;
-			if (/^(House|Monastery)/.test(name)) this.addLamps(name, mesh, map, picture);
+			if (/^(House|Monastery)/.test(name))
+				this.addLamps(name, mesh, picture, map, pictures.get(`${picture}_lamp`));
 			else {
 				const kind =
 					name === 'cards'
@@ -115,36 +119,41 @@ export class Monastery {
 							? 'lake'
 							: name === 'Stream'
 								? 'stream'
-								: name === 'Water_Fall'
-									? 'fall'
-									: 'plain';
+								: 'plain';
 				mesh.material = projected(picture, kind, map);
 			}
 			if (name === 'Bell') hinge(mesh, scene.moving.Bell, this.bell);
-			if (name === 'Door_L') doors.left.push(hinge(mesh, scene.moving.Door_L));
-			if (name === 'Door_R') doors.right.push(hinge(mesh, scene.moving.Door_R));
+			if (name === 'Door_L') doors.shrine.left.push(hinge(mesh, scene.moving.Door_L));
+			if (name === 'Door_R') doors.shrine.right.push(hinge(mesh, scene.moving.Door_R));
+			if (name === 'Door_L2') doors.house.left.push(hinge(mesh, scene.moving.Door_L2));
+			if (name === 'Door_R2') doors.house.right.push(hinge(mesh, scene.moving.Door_R2));
 		}
 		this.houses.forEach((house) => this.addGlow(house));
 		this.people = new People(
-			{ monk: shapes.Monk, porter: shapes.Porter_All, dog: shapes.Dog_All },
+			{
+				monk: shapes.Monk,
+				porter: shapes.Porter_All,
+				dog: shapes.Dog_All,
+				leopard: shapes.Cat_All
+			},
 			doors
 		);
 		this.window.position.copy(WINDOW);
 		// The light spills over the wall and the roof around the window
 		this.window.material.depthTest = false;
 		this.scene.add(model, this.sky, this.people.group, hangFlags(), birds(), powder());
-		this.scene.add(letItSnow(small ? 2200 : 4200), this.puff.puff, this.window);
+		this.scene.add(...looseSnow(), letItSnow(small ? 800 : 1500), this.puff.puff, this.window);
 	}
 
-	/** Lets the windows of a house shine or go dark. Their light is part of the picture. */
-	private addLamps(name: string, mesh: Mesh, map: Texture, picture: string) {
+	/** Lets the windows of a house shine or go dark. Their light is a picture of its own. */
+	private addLamps(name: string, mesh: Mesh, picture: string, map: Texture, lit?: Texture) {
 		let house = this.houses.find((each) => each.name === name);
 		if (!house) {
-			house = { name, meshes: [], lamps: { value: 1 }, glow: lampGlow(), on: false };
+			house = { name, meshes: [], lamps: { value: 0 }, glow: lampGlow(), on: false };
 			this.houses.push(house);
 		}
 		house.meshes.push(mesh);
-		mesh.material = projected(picture, 'house', map, house.lamps);
+		mesh.material = projected(picture, 'house', map, lit, house.lamps);
 	}
 
 	private addGlow({ meshes, glow }: House) {
@@ -183,8 +192,6 @@ export class Monastery {
 	touch(x: number, y: number): Touch | undefined {
 		if (this.nearBell(x, y)) {
 			air.bell.value = 0;
-			// The monks light every lamp
-			this.houses.forEach((each) => (each.on = true));
 			return 'bell';
 		}
 		const hit = this.hit(x, y, [this.model]);
@@ -226,12 +233,12 @@ export class Monastery {
 		this.sky.position.copy(camera.position);
 
 		for (const { lamps, glow, on } of this.houses) {
-			lamps.value = ease(lamps.value, on ? 2.6 : 1, 6, delta);
+			lamps.value = ease(lamps.value, on ? 1 : 0, 6, delta);
 			glow.material.uniforms.on.value = ease(glow.material.uniforms.on.value, on ? 1 : 0, 6, delta);
 			glow.visible = glow.material.uniforms.on.value > 0.01;
 		}
 		this.puff.update(delta);
-		this.people.update(air.time.value, delta);
+		this.people.update(air.time.value);
 		const rung = air.bell.value;
 		this.bell.rotation.z = rung < 12 ? Math.sin(rung * 4.2) * 0.3 * Math.exp(-rung * 0.35) : 0;
 
@@ -240,7 +247,7 @@ export class Monastery {
 		world.window.x = this.point.x;
 		world.window.y = this.point.y;
 		const shine = world.open > 0 && world.open < 1 ? Math.sin(world.open * Math.PI) ** 0.5 : 0;
-		this.window.material.uniforms.on.value = shine * 2.2;
+		this.window.material.uniforms.on.value = shine * 2.4;
 		this.window.visible = shine > 0;
 		this.window.scale.setScalar(9);
 
