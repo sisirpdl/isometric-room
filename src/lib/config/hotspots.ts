@@ -86,8 +86,8 @@ export const HOTSPOTS: Record<string, Hotspot> = {
 		anchor: [0.5, 1, 0.5],
 		quiet: true
 	},
-	guitar: {
-		object: 'guitar',
+	bag: {
+		object: 'bag',
 		label: 'My hobbies',
 		reaction: 'lift',
 		side: 'bottom',
