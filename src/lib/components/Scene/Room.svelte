@@ -49,8 +49,6 @@
 		welcomemat: 'reset_view',
 		chair: 'rotate_chair',
 		bag: 'rotate_bag',
-		guitar: 'rotate_guitar',
-		cup: 'rotate_cup',
 		neon: 'recolor',
 		speakers: 'play_beat',
 		google_home: 'say_namaste',
@@ -60,7 +58,7 @@
 	// Configuration: Map special actions to page routes (for objects that need both animation AND navigation)
 	const SPECIAL_ACTION_PAGES: Record<string, string> = {
 		nataraj: 'research',
-		guitar: 'hobby'
+		bag: 'hobby'
 	};
 
 	// Only the clickable object the visitor is pointing at reacts, never the ones behind it
@@ -473,9 +471,9 @@
 				targetObject.userData.isRotating = true;
 
 				// Determine rotation duration based on object
-				// nataraj and guitar: 500ms (0.5 seconds)
+				// nataraj and bag: 500ms (0.5 seconds)
 				// others: 1000ms (1 second)
-				const duration = objectName === 'nataraj' || objectName === 'guitar' ? 500 : 1000;
+				const duration = objectName === 'nataraj' || objectName === 'bag' ? 500 : 1000;
 
 				const onFinish = () => {
 					targetObject.userData.isRotating = false;
