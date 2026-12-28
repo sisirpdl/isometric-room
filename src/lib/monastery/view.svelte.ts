@@ -9,12 +9,14 @@ const SEEN = { side: 26.6, up: 15.8, narrow: 19.5 };
 const WINDOW = { turn: 4.1, tilt: 6.4 };
 const LARGEST_ZOOM = 3.2;
 const ROOM_ZOOM = 1.5;
+/** This many degrees from the first view, the words are still there. */
+const NEAR_HOME = 2;
 
 /** Where the visitor looks on the first screen, and what the pointer is over. */
 class View {
 	/** What a click would do here, next to the pointer. */
 	label = $state('');
-	/** The visitor looks at something far from the first view, so the words make way. */
+	/** The visitor looks around, so the words make way. They return with the first view. */
 	away = $state(false);
 
 	/** Now, in degrees. */
@@ -31,9 +33,11 @@ class View {
 	/** The words cover the left side, so the monastery starts right of the middle. */
 	goHome() {
 		this.away = false;
-		this.goal = this.#narrow
-			? { turn: 3.3, tilt: -6, zoom: 1 }
-			: { turn: 5.2, tilt: -1.5, zoom: 1.06 };
+		this.goal = { ...this.#home };
+	}
+
+	get #home() {
+		return this.#narrow ? { turn: 3.3, tilt: -6, zoom: 1 } : { turn: 5.2, tilt: -1.5, zoom: 1.06 };
 	}
 
 	resize(aspect: number, narrow: boolean) {
@@ -78,7 +82,9 @@ class View {
 		zoom = clamp(zoom, 1, LARGEST_ZOOM);
 		const { left, right, high, low } = this.#limits(zoom, tilt);
 		this.goal = { turn: clamp(turn, -right, left), tilt: clamp(tilt, low, high), zoom };
-		this.away = zoom > 1.5 || this.goal.tilt < -14;
+		const home = this.#home;
+		const turned = Math.hypot(this.goal.turn - home.turn, this.goal.tilt - home.tilt);
+		this.away = turned > NEAR_HOME || zoom > home.zoom + 0.12;
 	}
 
 	/** Zooms on the point under the pointer. `x` and `y` go from -1 to 1 across the screen. */

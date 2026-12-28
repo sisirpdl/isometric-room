@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { GITHUB_URL, LINKEDIN_URL } from '$lib/config/links';
 	import { printResume, RESUME_URL } from '$lib/resume';
 </script>
 
@@ -10,8 +11,9 @@
 </div>
 <p class="contact">
 	<a href="mailto:shishirpoudel.edu@gmail.com">Email me</a>
-	<a href="https://www.linkedin.com/in/sisirpdl/">LinkedIn</a>
-	<a href="https://github.com/sisirpdl">GitHub</a>
+	<!-- eslint-disable svelte/no-navigation-without-resolve -- other websites -->
+	<a href={LINKEDIN_URL}>LinkedIn</a>
+	<a href={GITHUB_URL}>GitHub</a>
 </p>
 
 <style>
