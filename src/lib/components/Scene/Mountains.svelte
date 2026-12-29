@@ -31,7 +31,7 @@
 	let monastery: Monastery | undefined;
 	let gone = false;
 
-	const { size, renderer } = useThrelte();
+	const { size, renderer, dpr } = useThrelte();
 	const material = new ShaderMaterial({
 		depthTest: false,
 		depthWrite: false,
@@ -74,8 +74,22 @@
 				return color;
 			}
 
+			/** Brings out the edges in the pictures, which are a little softer than the screen. */
+			vec3 sharpen(vec3 color) {
+				const vec3 LIGHT = vec3(0.3, 0.6, 0.1);
+				vec2 texel = 1.0 / vec2(textureSize(live, 0));
+				vec3 around = texture2D(live, vUv + texel * vec2(1.0, 0.4)).rgb;
+				around += texture2D(live, vUv + texel * vec2(-0.4, 1.0)).rgb;
+				around += texture2D(live, vUv + texel * vec2(-1.0, -0.4)).rgb;
+				around += texture2D(live, vUv + texel * vec2(0.4, -1.0)).rgb;
+				float soft = dot(around, LIGHT) * 0.25;
+				float edge = (dot(color, LIGHT) - soft) / (soft + 0.03);
+				return color * (1.0 + clamp(edge * 0.9, -0.3, 0.3));
+			}
+
 			void main() {
 				vec3 color = look(vUv);
+				if (alive >= 1.0 && blur < 0.01) color = sharpen(color);
 				if (blur > 0.01) {
 					for (int i = 1; i < 24; i++) {
 						float way = float(i) * 2.39996;
@@ -108,7 +122,7 @@
 
 	async function build() {
 		const { loadMonastery } = await import('$lib/monastery/monastery');
-		// Phones and tablets get smaller textures, because they have less memory
+		// Phones and tablets have less memory, so some textures are smaller there
 		const built = await loadMonastery(matchMedia('(pointer: coarse)').matches);
 		if (gone) return built.dispose();
 		monastery = built;
@@ -212,12 +226,32 @@
 		return () => window.removeEventListener('wheel', zoom);
 	});
 	$effect(() => {
-		if (stage.mode === 'room') view.label = '';
+		if (stage.mode !== 'room') return;
+		view.label = '';
+		// Whoever closes the room sees it go back into the shrine
+		view.goHome();
 	});
+
+	/** Draws with fewer dots on a device that cannot keep up. */
+	const SLOW_FRAME_S = 0.045;
+	const FRAMES_WATCHED = 40;
+	const FEWEST_DOTS = 1.25;
+	let watched = 0;
+	let spent = 0;
+	function keepUp(delta: number) {
+		// A long pause means that the page was hidden or still loading
+		if (!shown || !monastery || delta > 0.5) return;
+		spent += delta;
+		if (++watched < FRAMES_WATCHED) return;
+		if (spent / watched > SLOW_FRAME_S && dpr.current > FEWEST_DOTS)
+			dpr.set(Math.max(FEWEST_DOTS, dpr.current * 0.75));
+		watched = spent = 0;
+	}
 
 	const facing = new Matrix4();
 	const sway = { x: 0, y: 0 };
 	useTask((delta) => {
+		keepUp(delta);
 		const step = Math.min(delta, 0.1);
 		const calm = prefersReducedMotion.current;
 		const open = stage.mode === 'room';

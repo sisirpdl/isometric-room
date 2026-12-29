@@ -265,14 +265,14 @@
 	.dot {
 		display: none;
 		position: absolute;
-		width: 12px;
-		height: 12px;
-		margin: -6px;
+		width: 7px;
+		height: 7px;
+		margin: -3.5px;
 		border-radius: 50%;
 		background: #fff;
 		box-shadow:
-			0 0 0 4px rgb(255 255 255 / 0.3),
-			0 1px 4px rgb(0 0 0 / 0.5);
+			0 0 0 2px rgb(255 255 255 / 0.3),
+			0 1px 3px rgb(0 0 0 / 0.5);
 	}
 
 	/* Phones and tablets have no hover, so dots mark what can be tapped. */

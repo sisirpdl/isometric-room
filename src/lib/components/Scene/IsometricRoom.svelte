@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { NARROW_SCREEN } from '$lib/config/screen';
 	import { Canvas, T } from '@threlte/core';
 	import { Suspense } from '@threlte/extras';
 	import CameraRig from './CameraRig.svelte';
@@ -27,9 +28,12 @@
 		if (detail.action === 'reset_view') rig?.goHome();
 		onaction(detail.action);
 	}
+
+	/** Phones are small enough to draw with every dot of their screen. */
+	const MOST_DOTS = window.innerWidth < NARROW_SCREEN ? 3 : 2;
 </script>
 
-<Canvas dpr={Math.min(window.devicePixelRatio, 2)}>
+<Canvas dpr={Math.min(window.devicePixelRatio, MOST_DOTS)}>
 	<CameraRig bind:this={rig} />
 	<Lights />
 	<Mountains onready={() => (mountainsReady = true)} />

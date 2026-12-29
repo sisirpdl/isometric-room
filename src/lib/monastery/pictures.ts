@@ -85,28 +85,36 @@ const COLOR: Record<Kind, string> = {
 	`
 };
 
-/** Throws a picture onto a shape. `lamps` is how bright the windows are, `lit` is their light. */
+/** Throws a picture onto a shape. `lamps` is how bright the windows are. */
 export function projected(
 	name: string,
 	kind: Kind,
-	map: Texture,
-	lit?: Texture,
+	pictures: Map<string, Texture>,
 	lamps = { value: 0 }
 ) {
-	const [left, right, bottom, top] = scene.rects[name as keyof typeof scene.rects];
+	const sharp = pictures.get(`${name}_zoom`);
 	const eye = new Vector3().fromArray(scene.eyes[name.slice(-1) as keyof typeof scene.eyes]);
+	const frame = ([left, right, bottom, top]: number[]) =>
+		new Vector4(left, bottom, right - left, top - bottom);
 	return new ShaderMaterial({
 		side: DoubleSide,
 		alphaToCoverage: kind === 'leaves',
 		uniforms: {
-			map: { value: map },
-			lit: { value: lit },
+			map: { value: pictures.get(name) },
+			/** The light of the windows. */
+			lit: { value: pictures.get(`${name}_lamp`) },
+			/** The middle of the picture again, taken from closer. */
+			sharp: { value: sharp },
+			sharpFrame: { value: frame(scene.zooms[name as keyof typeof scene.zooms] ?? [0, 1, 0, 1]) },
 			eye: { value: eye },
-			frame: { value: new Vector4(left, bottom, right - left, top - bottom) },
+			frame: { value: frame(scene.rects[name as keyof typeof scene.rects]) },
 			lamps,
 			time: air.time
 		},
-		defines: kind === 'lake' || kind === 'stream' ? { WATER: 1 } : {},
+		defines: {
+			...((kind === 'lake' || kind === 'stream') && { WATER: 1 }),
+			...(sharp && { SHARP: 1 })
+		},
 		vertexShader: /* glsl */ `
 			#ifdef WATER
 				attribute vec4 color;
@@ -124,16 +132,23 @@ export function projected(
 			}
 		`,
 		fragmentShader: /* glsl */ `
-			uniform sampler2D map, lit;
+			uniform sampler2D map, lit, sharp;
 			uniform vec3 eye;
-			uniform vec4 frame;
+			uniform vec4 frame, sharpFrame;
 			uniform float lamps, time;
 			varying vec3 vAt, vData;
 			${kind === 'lake' || kind === 'stream' ? RIPPLES : ''}
 			void main() {
 				vec3 way = vAt - eye;
-				vec2 at = (way.xy / -way.z - frame.xy) / frame.zw;
+				vec2 slope = way.xy / -way.z;
+				vec2 at = (slope - frame.xy) / frame.zw;
 				vec4 paint = texture2D(map, at);
+				#ifdef SHARP
+					vec2 closer = (slope - sharpFrame.xy) / sharpFrame.zw;
+					vec2 inside = min(closer, 1.0 - closer);
+					float share = smoothstep(0.0, 0.05, min(inside.x, inside.y));
+					paint.rgb = mix(paint.rgb, texture2D(sharp, closer).rgb, share);
+				#endif
 				${COLOR[kind]}
 				gl_FragColor = ${kind === 'leaves' ? 'paint' : 'vec4(paint.rgb, 1.0)'};
 			}
@@ -141,15 +156,23 @@ export function projected(
 	});
 }
 
-/** Loads every picture. Phones get them at half the size, which takes a quarter of the memory. */
+/**
+ * Loads every picture. Half the size takes a quarter of the memory. Phones get the pictures from
+ * the sides that small, because those only fill gaps. Phones with little memory get them all so,
+ * without the sharp ones.
+ */
 export async function loadPictures(small: boolean) {
+	const { deviceMemory = 8 } = navigator as Navigator & { deviceMemory?: number };
+	const poor = small && deviceMemory < 4;
+	const wanted = Object.entries(urls).filter(([path]) => !(poor && path.includes('_zoom')));
 	const loader = new TextureLoader();
 	const pictures = await Promise.all(
-		Object.entries(urls).map(async ([path, url]) => {
+		wanted.map(async ([path, url]) => {
 			const texture = await loader.loadAsync(url);
 			const name = path.match(/(\w+)\.webp$/)![1];
 			const picture = texture.image as HTMLImageElement;
-			if (small && picture.width > 900) {
+			const fromSide = /_[lr]$/.test(name);
+			if (small && picture.width > 900 && (fromSide || poor)) {
 				const canvas = document.createElement('canvas');
 				canvas.width = picture.width / 2;
 				canvas.height = picture.height / 2;

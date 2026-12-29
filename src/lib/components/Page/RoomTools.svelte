@@ -10,8 +10,8 @@
 		{#if eggs.message}{eggs.message}{/if}
 		Found {eggs.found.size} of {eggs.total}
 	</p>
-	<button type="button" class="button" onclick={onclose}>Back to the mountains</button>
 	<HelpButton />
+	<button type="button" class="button" onclick={onclose}>Back to the mountains</button>
 </div>
 <p class="spoken" role="status">
 	{eggs.message && `${eggs.message} Found ${eggs.found.size} of ${eggs.total}.`}
@@ -24,7 +24,8 @@
 		right: 1rem;
 		bottom: 1rem;
 		display: flex;
-		align-items: center;
+		flex-direction: column;
+		align-items: flex-end;
 		gap: 0.5rem;
 		pointer-events: none;
 	}
@@ -60,9 +61,12 @@
 		clip-path: inset(50%);
 	}
 
-	@media (max-width: 767px) {
+	/* Upright phones have room for both next to each other */
+	@media (max-width: 767px) and (orientation: portrait) {
 		.tools {
 			left: 1rem;
+			flex-direction: row-reverse;
+			align-items: center;
 			justify-content: space-between;
 		}
 		.found {
